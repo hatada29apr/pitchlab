@@ -13,6 +13,8 @@ import { easyCfg, partLabel, nextStep, acceptStep, snoozeStep } from '../mode.js
 const MINS = [30, 60, 90, 120, 150, 180];
 // きつさ（CR-10）の言葉。数字だけだと付けにくいので、目安の言葉を添える
 export const RPE_WORD = { 0: '安静', 1: 'とても楽', 2: '楽', 3: 'ふつう', 4: 'ややきつい', 5: 'きつい', 7: 'とてもきつい', 10: '限界' };
+// 体の状態の目安（0〜10）
+const PART_WORD = { 0: 'なし', 3: '少し', 5: '中くらい', 7: '強い', 10: 'とても強い' };
 const SLEEPQ = [[1, '悪い'], [2, 'やや悪い'], [3, 'ふつう'], [4, 'よい'], [5, 'とてもよい']];
 
 // 記録のある日数（ステップアップの判定に使う）
@@ -31,21 +33,25 @@ function lastSession(ds) {
 export function view(root, params) {
   const ds = params[0];
   function render() {
+    // 入力中でまだ保存していない欄（体重など）は、描き直しても消さない
+    const same = root.dataset.qds === ds; // 別の日から移ってきたときは持ち越さない
+    const typing = same ? [...root.querySelectorAll('input[id]')].filter(i => i.value !== i.defaultValue).map(i => [i.id, i.value]) : [], fid = same && root.contains(document.activeElement) && document.activeElement.matches('input[id]') ? document.activeElement.id : null;
     const y = window.scrollY, c = easyCfg(), day = dayOf(ds) || { date: ds }, post = bodyOn(ds, 'post');
     const ents = S.entries.filter(e => e.date === ds), doneMenus = new Set(ents.map(e => e.menuId));
     const last = lastSession(ds), todo = last ? last.list.filter(e => !doneMenus.has(e.menuId)) : [];
     const bw = weightOn(ds), step = nextStep(recordedDays());
     const rest = !!day.rest, srpe = rest ? 0 : isNum(day.min) && isNum(day.rpe) ? day.min * day.rpe : null;
-    const st1 = rest || (isNum(day.min) && isNum(day.rpe)), st2 = c.parts.some(k => { const [p, it] = k.split(':'); return isNum(post?.parts?.[p]?.[it]); }), st3 = ents.length > 0 || rest;
+    const st1 = rest || (isNum(day.min) && isNum(day.rpe)), st2 = c.parts.length > 0 && c.parts.every(k => { const [p, it] = k.split(':'); return isNum(post?.parts?.[p]?.[it]); }), st3 = ents.length > 0 || rest;
     let n = 3;
     const head = (no, t, ok, sub = '') => `<div class="qhd"><i class="disp">${no}</i><b>${t}</b>${sub}<span class="qst ${ok ? 'ok' : ''}">${ok ? '入力済み' : '未入力'}</span></div>`;
-    const scale = (id, cur, max = 10) => `<div class="scale" data-scale="${id}">${[...Array(max + 1).keys()].map(v => `<button class="num disp ${cur === v ? 'on' : ''}" data-v="${v}" style="background:${seqColor(v)};color:${seqInk(v)}">${v}</button>`).join('')}</div>`;
+    // 0〜10 を2段（0〜5／6〜10）に分け、押す場所を大きくする。目安の言葉はボタンの中に
+    const scale = (id, cur, words = {}) => `<div class="scale q2" data-scale="${id}">${[...Array(11).keys()].map(v => `<button class="${cur === v ? 'on' : ''}" data-v="${v}" style="background:${seqColor(v)};color:${seqInk(v)}"><b class="num disp">${v}</b>${words[v] ? `<small>${words[v]}</small>` : ''}</button>`).join('')}</div>`;
     const cell = k => { const [p, it] = k.split(':'); return post?.parts?.[p]?.[it]; };
 
     root.innerHTML = `${nav('Today', 'かんたん記録', `<a class="act" href="#/day/${ds}" id="q-full">全項目</a>`)}
     <div class="body quick">
       <div class="qdate"><a class="iconbtn" href="#/quick/${addDays(ds, -1)}" aria-label="前の日">${icon('back')}</a><b>${ds === today() ? `今日 ・ ${jpDate(ds)}` : jpDate(ds)}</b><a class="iconbtn" href="#/quick/${addDays(ds, 1)}" aria-label="次の日">${icon('next')}</a></div>
-      <p class="note qlead">上から順に、押すだけで付けられます。押すたびに自動で保存されます。</p>
+      <p class="note qlead">上から順に、押すだけで付けられます。押すたびに自動で保存されます。数字を押し間違えたら、正しい数字を押し直すだけ。同じ数字をもう一度押すと消えます。</p>
 
       <section class="card qcard" id="q-s1">${head(1, '練習', st1)}
         <div class="seg" id="q-rest"><button data-rest="0" class="${!rest ? 'on' : ''}">練習した</button><button data-rest="1" class="${rest ? 'on' : ''}">休み</button></div>
@@ -53,14 +59,12 @@ export function view(root, params) {
         <div class="qcap">練習時間</div>
         <div class="qchips" id="q-min">${MINS.map(m => `<button data-min="${m}" class="${day.min === m ? 'on' : ''}">${m}分</button>`).join('')}<input class="inp num" id="q-min-in" inputmode="numeric" placeholder="ほか（分）" value="${isNum(day.min) && !MINS.includes(day.min) ? day.min : ''}"></div>
         <div class="qcap">きつさ <span class="muted">練習全体をふり返って（終わって30分後くらい）</span></div>
-        ${scale('rpe', day.rpe)}
-        <div class="qwords">${[...Array(11).keys()].map(v => `<span>${RPE_WORD[v] || ''}</span>`).join('')}</div>
+        ${scale('rpe', day.rpe, RPE_WORD)}
         <div class="qsum" id="q-srpe">${isNum(srpe) ? `今日の負荷 <b class="disp num">${srpe}</b> <span class="muted small">＝ ${day.min}分 × きつさ ${day.rpe}</span>` : '<span class="muted small">時間ときつさを選ぶと、今日の負荷が出ます</span>'}</div>`}
       </section>
 
       <section class="card qcard" id="q-s2">${head(2, '体の状態', st2, '<span class="muted small">いまの感じ</span>')}
-        ${c.parts.map(k => `<div class="qpart"><div class="qcap">${esc(partLabel(k))} <span class="muted">${cell(k) ?? ''}</span></div>${scale('p:' + k, cell(k))}</div>`).join('')}
-        <div class="qwords two"><span>0 なし</span><span>10 とても強い</span></div>
+        ${c.parts.map(k => `<div class="qpart"><div class="qcap">${esc(partLabel(k))} <span class="muted">${cell(k) ?? ''}</span></div>${scale('p:' + k, cell(k), PART_WORD)}</div>`).join('')}
         ${c.weight ? `<div class="grid2 mt"><label class="fld"><span class="qcap">体重 kg</span><input class="inp num" id="q-weight" inputmode="decimal" value="${post?.weight ?? ''}" placeholder="${isNum(bw) ? bw : ''}"></label><label class="fld"><span class="qcap">体脂肪 %</span><input class="inp num" id="q-fat" inputmode="decimal" value="${post?.fat ?? ''}"></label></div>` : ''}
         <a class="em qadd" href="#/settings/easy" id="q-more">＋ 部位や項目を足す</a>
       </section>
@@ -94,7 +98,10 @@ export function view(root, params) {
       <a class="btn" href="#/" id="q-done">完了（ホームへ）</a>
       <p class="note center">もっと細かく付けたいときは、右上の「全項目」から。</p>
     </div>`;
+    root.dataset.qds = ds;
     window.scrollTo(0, y);
+    for (const [id, v] of typing) { const i = root.querySelector('#' + id); if (i) i.value = v; }
+    if (fid) root.querySelector('#' + fid)?.focus({ preventScroll: true });
     bind();
   }
 
@@ -123,12 +130,12 @@ export function view(root, params) {
     await put('entries', { id: uid('e'), date: ds, menuId: src.menuId, data: structuredClone(src.data), note: '', ts: Date.now(), max1rm: false });
     return true;
   }
-  let busy = false;
+  let busy = false, failed = false;
   const once = fn => async () => { if (busy) return; busy = true; root.querySelectorAll('#q-copy button, #q-copyall').forEach(b => (b.disabled = true)); try { await fn(); } finally { busy = false; } };
   const live = h => location.hash === h;
 
   function bind() {
-    const q = s => root.querySelector(s), h = location.hash, after = async p => { await p; if (live(h)) render(); };
+    const q = s => root.querySelector(s), h = location.hash, after = async p => { try { await p; } catch (err) { failed = true; toast('保存できませんでした。もう一度押してください' + (err?.message ? `（${err.message}）` : '')); } if (live(h)) render(); };
     q('#q-rest').onclick = e => { const b = e.target.closest('[data-rest]'); if (b) after(saveDay({ rest: b.dataset.rest === '1' })); };
     q('#q-min')?.addEventListener('click', e => { const b = e.target.closest('[data-min]'); if (b) after(saveDay({ min: +b.dataset.min })); });
     q('#q-min-in')?.addEventListener('change', e => { const v = num(e.target.value); after(saveDay({ min: isNum(v) && v >= 0 ? v : null })); });
@@ -140,20 +147,26 @@ export function view(root, params) {
     });
     for (const [id, k] of [['#q-weight', 'weight'], ['#q-fat', 'fat']]) q(id)?.addEventListener('change', e => {
       const v = num(e.target.value); if (k === 'fat' && isNum(v) && (v < 0 || v >= 100)) { toast('体脂肪率は 0〜100 の範囲で'); return; }
-      saveBody(r => { r[k] = v; }); // 描き直すと、入力中の隣の欄が消える
+      saveBody(r => { r[k] = v; }); e.target.defaultValue = e.target.value; // 描き直すと、入力中の隣の欄が消える。保存した値は「入力中」から外す
     });
-    q('#q-copy')?.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; const src = S.entries.find(x => x.id === b.dataset.copy); after(once(async () => { if (await copyEntry(src)) toast(`${menuById(src.menuId)?.name} を追加しました`); })()); });
-    q('#q-copyall')?.addEventListener('click', () => after(once(async () => {
+    q('#q-copy')?.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; const src = S.entries.find(x => x.id === b.dataset.copy); after(queue(once(async () => { if (await copyEntry(src)) toast(`${menuById(src.menuId)?.name} を追加しました`); }))); });
+    q('#q-copyall')?.addEventListener('click', () => after(queue(once(async () => {
       let n = 0; for (const s of lastSession(ds)?.list || []) if (await copyEntry(s)) n++;
       toast(`${n} 件を追加しました`);
-    })()));
+    }))));
     q('#q-add').onclick = () => pickMenu(ds);
     q('#q-sh')?.addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (b) after(saveDay({ sleepH: +b.dataset.sh })); });
     q('#q-sh-in')?.addEventListener('change', e => { const v = num(e.target.value); after(saveDay({ sleepH: isNum(v) && v >= 0 && v <= 24 ? v : null })); });
     q('#q-sq')?.addEventListener('click', e => { const b = e.target.closest('[data-sq]'); if (!b) return; const v = +b.dataset.sq; after(queue(() => saveDay0({ sleepQ: dayOf(ds)?.sleepQ === v ? null : v }))); });
     q('#q-step-ok')?.addEventListener('click', () => { const s = nextStep(recordedDays()); if (s) after(acceptStep(s.key).then(() => toast(`「${s.label}」を足しました`))); });
     q('#q-step-no')?.addEventListener('click', () => after(snoozeStep()));
-    q('#q-done').onclick = () => toast(`${jpDate(ds)} の分は、押したときに保存済みです`);
+    // 完了：保存の列が空になるのを待ってからホームへ。失敗していたらここに留まる
+    q('#q-done').onclick = async e => {
+      e.preventDefault();
+      try { await chain; } catch { failed = true; }
+      if (failed) { failed = false; toast('保存できなかった項目がありました。画面の値を確かめて、もう一度「完了」を押してください'); render(); return; }
+      toast(`${jpDate(ds)} の分を保存しました`); location.hash = '#/';
+    };
   }
   render();
 }

@@ -1,7 +1,7 @@
 import { isEasy } from '../mode.js';
 import { S, put, del, dayOf, menuById, catById } from '../db.js';
 import { addDays, isNum } from '../calc.js';
-import { esc, nav, num, icon, enDate, jpDate, sheet, fmt } from '../ui.js';
+import { esc, nav, num, icon, enDate, jpDate, sheet, fmt, toast } from '../ui.js';
 import { entryStats, romDerived } from '../vars.js';
 import { TYPES, VELO_LABEL } from '../seed.js';
 import { bodyTable, bodyOn, catColor } from './common.js';
@@ -61,6 +61,8 @@ export function view(root, params) {
     for (const f of fields) rec[f] = num(root.querySelector('#d-' + f).value);
     if (isNum(rec.rpe)) rec.rpe = Math.min(10, Math.max(0, rec.rpe));
     if (isNum(rec.sleepQ)) rec.sleepQ = Math.min(5, Math.max(1, Math.round(rec.sleepQ)));
+    if (isNum(rec.min) && (rec.min < 0 || rec.min > 600)) { rec.min = null; root.querySelector('#d-min').value = ''; toast('練習時間は 0〜600 分で入れてください'); }
+    if (isNum(rec.sleepH) && (rec.sleepH < 0 || rec.sleepH > 24)) { rec.sleepH = null; root.querySelector('#d-sleepH').value = ''; toast('睡眠は 0〜24 時間で入れてください'); }
     const emptyRec = !rec.rest && fields.every(f => !isNum(rec[f])) && !rec.note;
     if (emptyRec) { if (dayOf(ds)) await del('days', ds); } else await put('days', rec);
     if (location.hash !== h || !root.querySelector('#d-srpe')) return; // 保存中に別の画面へ移った

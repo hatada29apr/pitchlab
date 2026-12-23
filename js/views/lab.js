@@ -70,7 +70,7 @@ function result0(cfg, { compact = false } = {}) {
         const raw = corr(cols[i], cols[j], cfg.ctype), dt = corr(detrend(cols[i]), detrend(cols[j]), cfg.ctype), shown = corr(T[i], T[j], cfg.ctype);
         out += `<div class="card inset"><div class="hd"><b>${esc(vs[j].label)} × ${esc(vs[i].label)}</b><em>n=${shown.n}</em></div>${scatter({ xs: T[j], ys: T[i], labels: labels.map(lbl), xl: vs[j].label, yl: vs[i].label })}
           <div class="kpis"><div><div class="cap">Raw r</div><div class="v disp num">${fmt(raw.r, 2)}</div></div><div><div class="cap">Detrended</div><div class="v disp num">${fmt(dt.r, 2)}</div></div><div><div class="cap">n</div><div class="v disp num">${shown.n}</div></div></div>
-          <p class="note">点の濃さは時期（薄い＝古い → 濃い＝新しい）。どちらも時間とともに伸びていると、そのままの相関は強く出る。トレンド除去後の値は「週ごとの上下が一緒に動くか」を示す。</p></div>`;
+          ${cfg.c.length ? '<p class="note"><b>この散布図と Raw r は、制御の影響を除く前の値</b>。表のマスの数字（除いた後）と比べて使う。</p>' : ''}<p class="note">点の濃さは時期（薄い＝古い → 濃い＝新しい）。どちらも時間とともに伸びていると、そのままの相関は強く出る。トレンド除去後の値は「週ごとの上下が一緒に動くか」を示す。</p></div>`;
       }
     }
     return out;
@@ -218,18 +218,20 @@ export function view(root, params, query) {
     const rc = RECIPES.find(r => r.id === cfg.recipe);
     root.innerHTML = `${hero('hero_plyo.jpg', 'Analysis <b>Lab</b>', '知りたいことを選ぶと、結果と読み方が出ます', 'sm')}
     <div class="body">
-      ${empty ? '<div class="card edge"><b>まだ分析できるデータがありません</b><p class="note">記録が溜まると、ここで分析できます。先に試したい場合は、設定の「お試しデータ」を入れてください。</p><a class="btn2" href="#/settings">設定へ</a></div>' : `
+      ${empty ? '<div class="card edge"><b>まだ分析できるデータがありません</b><p class="note">週ごとの分析は、かんたん記録を <b>8週</b>くらい続けると形が見えてきます（20週あると安定します）。先に動きを見たいときは、設定の「お試しデータ」を入れてください（あとで一括で消せます）。</p><a class="btn2" href="#/settings">設定へ</a></div>' : `
       <div class="card"><div class="hd"><b>知りたいことを選ぶ</b></div>
         <div class="eqs" id="lab-q">${RECIPES.map(r => `<button class="eq ${rc === r ? 'on' : ''}" data-q="${r.id}">${esc(r.q)}</button>`).join('')}</div></div>
-      ${rc && miss(rc) ? `<p class="warn" id="lab-miss">この質問に使う項目（${esc([rc.y, rc.x, rc.c].filter(t => t && t !== '—').join('・'))}）のうち、まだ記録が無いものがあります。記録がたまると結果が出ます。足りない項目は、設定の「かんたん記録に出す項目」で足せます。</p>` : ''}
-      ${rc ? `<div class="card" id="lab-out">${result(cfg)}</div>
+      ${rc && block(rc) ? `<p class="warn" id="lab-miss">この質問の結果を出すには「${esc([rc.y, rc.c].filter(t => t && t !== '—').join('」と「'))}」の記録が必要です。まだ無いので、結果は出していません（足りないまま出すと、質問と違う意味の数字になるため）。項目は設定の「かんたん記録に出す項目」で足せます。</p>` : rc && miss(rc) ? `<p class="warn" id="lab-miss">この質問に使う項目（${esc([rc.y, rc.x, rc.c].filter(t => t && t !== '—').join('・'))}）のうち、まだ記録が無いものがあります。記録がたまると結果が出ます。足りない項目は、設定の「かんたん記録に出す項目」で足せます。</p>` : ''}
+      ${rc && !block(rc) ? `<div class="card" id="lab-out">${result(cfg)}${cfg.method === 'pivot' && cfg.piv.drill.length ? `<div class="crumb" id="lab-crumb"><button data-up="-1">‹ 全体に戻る</button></div>` : ''}</div>
       <div class="card" id="lab-say"><div class="hd"><b>読み方</b><a class="em" href="#/help/${rc.img}">くわしく →</a></div>
         <ul class="hnotes">${rc.say.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-        <p class="note">分かるのは「一緒に動く」ことまでで、どちらが原因かは分かりません。記録が少ないうちは偶然でも大きく出ます。結果がうまく出ないときは、下の「条件を自分で組む」で期間や集計単位を変えられます。</p></div>` : '<p class="empty">上から1つ選ぶと、ここに結果と読み方が出ます</p>'}
+        <p class="note">分かるのは「一緒に動く」ことまでで、どちらが原因かは分かりません。記録が少ないうちは偶然でも大きく出ます。結果がうまく出ないときは、下の「条件を自分で組む」で期間や集計単位を変えられます。</p></div>` : rc ? '' : '<p class="empty">上から1つ選ぶと、ここに結果と読み方が出ます</p>'}
       <a class="btn2" href="#/lab?pro=1" id="lab-pro">条件を自分で組む（プロ）</a>`}
     </div>`;
   }
   const miss = rc => [...(rc.cfg.y || []), ...(rc.cfg.x || []), ...(rc.cfg.c || [])].some(k => !known.has(k));
+  // 目的の項目（Y）か、除く項目（制御）が無いと、質問と別の分析になる。そのときは結果を出さない
+  const block = rc => [...(rc.cfg.y || []), ...(rc.cfg.c || [])].some(k => !known.has(k)) || ((rc.cfg.x || []).length > 0 && rc.cfg.x.every(k => !known.has(k)));
   function bindEasy() {
     root.querySelector('#lab-q').onclick = e => {
       const b = e.target.closest('[data-q]'); if (!b) return; const rc = RECIPES.find(r => r.id === b.dataset.q);
@@ -237,6 +239,7 @@ export function view(root, params, query) {
       requestAnimationFrame(() => root.querySelector('#lab-out')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     };
     root.querySelector('#lab-out')?.addEventListener('click', outClick);
+    root.querySelector('#lab-crumb')?.addEventListener('click', e => { if (!e.target.closest('[data-up]')) return; e.stopPropagation(); cfg.piv.drill = []; save(); render(); });
   }
   function outClick(e) {
     const c = e.target.closest('[data-cell]'); if (c) { cfg.sel = c.dataset.cell; render(); return; }

@@ -159,10 +159,11 @@ export function buildVars(data, opt = {}) {
   for (const [mode] of VELO_MODES) {
     const av = new Map(), mx = new Map(), avs = new Map();
     for (const p of perf) if (p.kind === 'velo' && p.mode === mode) {
-      if (isNum(p.avg)) { if (!avs.has(p.date)) avs.set(p.date, []); avs.get(p.date).push(p.avg); }
+      if (isNum(p.avg)) { if (!avs.has(p.date)) avs.set(p.date, []); avs.get(p.date).push(p); }
       if (isNum(p.max)) mx.set(p.date, Math.max(mx.get(p.date) ?? -Infinity, p.max));
     }
-    for (const [d, a] of avs) av.set(d, mean(a));
+    // 同じ日に複数回測ったら、球数が全部あれば球数で重み付け（＝その日の全球の平均）。無ければ単純平均
+    for (const [d, a] of avs) av.set(d, a.every(p => isNum(p.count) && p.count > 0) ? a.reduce((t, p) => t + p.avg * p.count, 0) / a.reduce((t, p) => t + p.count, 0) : mean(a.map(p => p.avg)));
     V(`O:velo:${mode}:avg`, `球速 平均（${VELO_LABEL[mode]}）`, 'O', 'km/h', 'mean', '球速', av);
     V(`O:velo:${mode}:max`, `球速 最高（${VELO_LABEL[mode]}）`, 'O', 'km/h', 'max', '球速', mx);
   }

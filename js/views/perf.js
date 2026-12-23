@@ -54,11 +54,11 @@ export function velo(root, params) {
   root.innerHTML = `${hero('hero_pitch.jpg', `${last ? fmt(last.avg) : '—'}<span class="u"> KM/H</span>`, `平均球速（${VELO_LABEL[mode]}）・ ${last ? jpDate(last.date) : '記録なし'}`, 'sm')}
   <div class="body">
     <div class="seg">${VELO_MODES.map(([k, l]) => `<a href="#/velo/${k}" class="${k === mode ? 'on' : ''}">${l}</a>`).join('')}</div>
-    <div class="kpis"><div><div class="cap">Avg</div><div class="v disp num">${fmt(last?.avg)}</div></div><div><div class="cap">Max</div><div class="v disp num">${fmt(last?.max)}</div></div><div><div class="cap">MDC 暫定</div><div class="v disp num">${m ? fmt(m.mdc95) : '—'}</div><div class="d n">${m ? `直近${m.n}回から` : '3回以上で表示'}</div></div></div>
+    <div class="kpis"><div><div class="cap">平均</div><div class="v disp num">${fmt(last?.avg)}</div></div><div><div class="cap">最高</div><div class="v disp num">${fmt(last?.max)}</div></div><div><div class="cap">誤差の目安</div><div class="v disp num">${m ? fmt(m.mdc95) : '—'}</div><div class="d n">${m ? `直近${m.n}回から` : '3回以上で表示'}</div></div></div>
     <div class="card"><div class="hd"><b>平均（主）と最高</b><em>${list.length} 回</em></div>
       ${list.length ? timeChart({ h: 150, labels: list.map(p => shortDate(p.date)), lines: [{ d: list.map(p => p.avg ?? null), c: 'var(--brand)', dots: 1, wd: 2.5, u: 'km/h（平均）' }, { d: list.map(p => p.max ?? null), c: 'var(--ink2)', dash: 1, dots: 1, u: 'km/h（最高）' }], band: m && last ? [last.avg - m.mdc95, last.avg + m.mdc95] : null, zero: false, unit: 'km/h' }) +
-        '<div class="legend"><span><i style="--cc:var(--brand)"></i>平均</span><span><i style="--cc:var(--ink2)"></i>最高（点線）</span><span><i class="sq" style="--cc:var(--brand);opacity:.2"></i>直近の平均 ± MDC</span></div>' : '<p class="empty">まだ記録がありません</p>'}
-      <p class="note">帯の外に出たら、測定のぶれを超えて変わった可能性が高い。MDC は連続するセッションの差から計算した暫定値で、本当の変化も混ざる。</p></div>
+        '<div class="legend"><span><i style="--cc:var(--brand)"></i>平均</span><span><i style="--cc:var(--ink2)"></i>最高（点線）</span><span><i class="sq" style="--cc:var(--brand);opacity:.2"></i>直近の平均 ± 誤差の目安</span></div>' : '<p class="empty">まだ記録がありません</p>'}
+      <p class="note">帯の外に出たら、測りなおしのぶれを超えて本当に変わった可能性が高い。帯の中なら「誤差の範囲」。誤差の目安（MDC95）は、続けて測った回どうしの差から計算した暫定値。</p></div>
     <div class="card">${[...list].reverse().map((p, i, a) => { const prev = a[i + 1]; return `<a class="row link" href="#/perf/${p.id}"><span>${shortDate(p.date)}${p.note ? ` <span class="muted small">${esc(p.note)}</span>` : ''}</span><span class="num muted">平均 ${fmt(p.avg)}${prev && isNum(p.avg) && isNum(prev.avg) ? ` (${fmtSigned(p.avg - prev.avg)})` : ''} ・ 最高 ${fmt(p.max)}${isNum(p.count) ? ` ・ ${p.count}球` : ''}</span></a>`; }).join('') || '<p class="empty">—</p>'}</div>
     <a class="btn" href="#/perf/new/${today()}/velo">＋ 今日の球速を記録</a>
   </div>`;

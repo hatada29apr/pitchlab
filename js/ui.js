@@ -38,7 +38,9 @@ export function sheet(html, { onMount, cls = '' } = {}) {
   return new Promise(resolve => {
     const wrap = document.createElement('div'); wrap.className = 'sheet-wrap'; wrap.innerHTML = `<div class="sheet-bg" data-close></div><div class="sheet ${cls}" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
     document.body.appendChild(wrap); requestAnimationFrame(() => wrap.classList.add('on'));
-    const close = v => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 180); resolve(v); };
+    let done = false; const onHash = () => close(null); // 画面が変わったら閉じる（戻る操作でシートだけ残らない）
+    const close = v => { if (done) return; done = true; removeEventListener('hashchange', onHash); wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 180); resolve(v); };
+    addEventListener('hashchange', onHash);
     wrap.addEventListener('click', e => { if (e.target.closest('[data-close]')) close(null); });
     onMount && onMount(wrap.querySelector('.sheet'), close);
   });

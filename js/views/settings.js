@@ -1,4 +1,4 @@
-import { S, KV, put, del, delWhere, setKV, uid, exportAll, importAll, wipe } from '../db.js';
+import { S, KV, put, del, delWhere, setKV, uid, exportAll, importAll, checkImport, wipe } from '../db.js';
 import { esc, nav, sheet, confirmSheet, toast, download, num, today, applyTheme } from '../ui.js';
 import { getVars } from '../state.js';
 import { isNum } from '../calc.js';
@@ -45,7 +45,8 @@ export function view(root, params = []) {
       <ul class="hnotes"><li>ホーム画面のアイコンを削除した</li><li>機種変更・故障・紛失・初期化</li><li>アプリのアドレス（GitHub の名前）が変わった</li><li>Safari のタブで使っていて、しばらく開かなかった</li></ul>
       <p class="note"><b>月に1回</b>「JSON を書き出す」→「"ファイル"に保存」で iCloud Drive に置いておくと、新しい iPhone でも「読み込む」で元に戻せます。</p>
       <div class="btnrow"><button class="btn" id="s-export">JSON を書き出す</button><label class="btn2 filebtn">JSON を読み込む<input type="file" id="s-import" accept="application/json,.json" hidden></label></div>
-      <button class="btn2 wide" id="s-csv">日別の表を CSV で書き出す</button>
+      <p class="note">元に戻せるのは <b>JSON</b> だけです。下の CSV は Excel などで眺める表で、読み込みには使えません。</p>
+      <button class="btn2 wide" id="s-csv">日別の表を CSV で書き出す（表計算用）</button>
       <p class="note">記録 ${counts[0]} 件・日 ${counts[1]} 件・体の状態 ${counts[2]} 件・可動域 ${counts[3]} 件・成果 ${counts[4]} 件</p>
     </section>
 
@@ -69,18 +70,22 @@ export function view(root, params = []) {
   };
   root.querySelectorAll('[data-extra]').forEach(i => i.onchange = async () => { const c = easyCfg(); c[i.dataset.extra] = i.checked; await setEasy(c); });
   if (params[0]) requestAnimationFrame(() => { const el = q('#s-' + params[0]); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70); });
-  q('#s-height').onchange = async e => { const v = num(e.target.value); await setKV('heightCm', isNum(v) && v > 100 && v < 250 ? v : null); toast(isNum(v) ? '身長を保存しました' : '身長を消しました'); };
+  q('#s-height').onchange = async e => {
+    const raw = e.target.value.trim(), v = num(raw);
+    if (!raw) { await setKV('heightCm', null); toast('身長を消しました'); return; }
+    if (!(isNum(v) && v > 100 && v < 250)) { e.target.value = KV.heightCm ?? ''; toast('身長は 100〜250 cm の数字で入れてください（保存していません）'); return; }
+    await setKV('heightCm', v); toast('身長を保存しました');
+  };
   q('#s-hand').onclick = async e => { const b = e.target.closest('[data-h]'); if (!b) return; await setKV('hand', b.dataset.h); rerender(); };
   q('#s-theme').onclick = async e => { const b = e.target.closest('[data-t]'); if (!b) return; await setKV('theme', b.dataset.t); applyTheme(b.dataset.t); rerender(); };
   q('#s-addm').onclick = async () => { if (await editMetric(null)) rerender(); };
   root.querySelectorAll('[data-em]').forEach(b => b.onclick = async () => { if (await editMetric(S.metrics.find(m => m.id === b.dataset.em))) rerender(); });
 
-  q('#s-export').onclick = async () => { if (await download(`pitchlab_${today()}.json`, JSON.stringify(exportAll()), 'application/json')) { await setKV('lastExport', today()); rerender(); } };
+  q('#s-export').onclick = async () => { if (await download(`pitchlab_${today()}.json`, JSON.stringify(await exportAll()), 'application/json')) { await setKV('lastExport', today()); rerender(); } };
   q('#s-import').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     let json; try { json = JSON.parse(await f.text()); } catch { toast('JSON として読めませんでした'); return; }
-    if (json?.app !== 'pitchlab') { toast('このアプリの書き出しファイルではありません'); return; }
-    const n = Object.values(json.data || {}).reduce((a, b) => a + (b?.length || 0), 0);
+    let n; try { n = checkImport(json); } catch (err) { toast(err.message); return; } // 確認を出す前に中身を確かめる
     if (!await confirmSheet('読み込んで置き換えますか', `いまの端末のデータはすべて消え、ファイルの内容（${n} 件、${esc((json.exportedAt || '').slice(0, 10))} 書き出し）に置き換わります。`, { ok: '置き換える', danger: true })) return;
     try { await importAll(json, { replace: true }); toast('読み込みました'); rerender(); } catch (err) { toast(err.message || '読み込みに失敗しました'); }
   };
@@ -111,7 +116,7 @@ function editMetric(m) {
   const used = m ? S.perf.filter(p => p.kind === 'metric' && p.metricId === m.id).length : 0;
   return sheet(`<h3 class="sh-t">${isNew ? '成果項目を追加' : '成果項目を編集'}</h3>
     <label class="fld"><span class="cap">名前</span><input class="inp" id="mt-name" value="${esc(rec.name)}" placeholder="例 メディシンボール投げ"></label>
-    <label class="fld"><span class="cap">単位</span><input class="inp" id="mt-unit" value="${esc(rec.unit)}" placeholder="例 m"></label>
+    <label class="fld"><span class="cap">単位</span><input class="inp" id="mt-unit" value="${esc(rec.unit)}" placeholder="例 m"></label>${used ? `<p class="note">記録が ${used} 件あります。単位を変えても、過去の数字は換算されません（5 m は 5 cm になります）。</p>` : ''}
     <label class="fld"><span class="cap">週・月にまとめるとき</span><select class="inp" id="mt-agg">${AGG.map(([k, l]) => `<option value="${k}" ${rec.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="btnrow">${isNew ? '' : '<button class="btn2 danger" id="mt-del">削除</button>'}<button class="btn2" data-close>やめる</button><button class="btn" id="mt-ok">保存</button></div>`, {
     onMount: (el, close) => {

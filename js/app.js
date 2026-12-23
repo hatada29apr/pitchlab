@@ -1,6 +1,6 @@
 // 起動・ルーター・タブ・service worker。
 import { init, KV, setKV } from './db.js';
-import { initTips, applyTheme, icon, toast, today } from './ui.js';
+import { initTips, applyTheme, icon, toast, today, confirmSheet } from './ui.js';
 import { VERSION } from './version.js';
 import * as home from './views/home.js';
 import * as calendar from './views/calendar.js';
@@ -62,7 +62,11 @@ function showUpdate(worker) {
   if (document.getElementById('upd')) return;
   const b = document.createElement('div'); b.id = 'upd'; b.className = 'upd';
   b.innerHTML = '<span>新しい版があります</span><button class="btn sm" id="upd-go">更新する</button>';
-  document.body.appendChild(b); b.querySelector('#upd-go').onclick = () => { wantReload = true; worker.postMessage('skipWaiting'); };
+  document.body.appendChild(b); b.querySelector('#upd-go').onclick = async () => {
+    // 保存ボタンで確定する画面（種目・体の状態・可動域・成果）では、入力中の内容が消えることを先に伝える
+    if (/^#\/(entry|body|rom|perf)\//.test(location.hash) && !await confirmSheet('いま更新しますか', '保存していない入力は消えます。先に「保存」を押してから更新するのが安全です。', { ok: '更新する', cancel: 'あとで' })) return;
+    wantReload = true; worker.postMessage('skipWaiting');
+  };
 }
 
 async function main() {

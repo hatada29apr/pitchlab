@@ -79,18 +79,33 @@ export async function delWhere(s, pred) {
 export const setKV = (k, v) => put('kv', { k, v });
 
 // 書き出し・読み込み
-export function exportAll() {
-  return { app: 'pitchlab', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries(STORES.map(s => [s, S[s]])) };
+// 書き出しは保存先（IndexedDB）から読み直す。別のタブで保存した分も漏らさない。全ストアを1つの読み取りで取り、時点をそろえる
+export async function exportAll() {
+  const data = {}; await tx(STORES, 'readonly', t => { for (const s of STORES) { const r = t.objectStore(s).getAll(); r.onsuccess = () => { data[s] = r.result; }; } });
+  return { app: 'pitchlab', version: 1, exportedAt: new Date().toISOString(), data };
+}
+// 読み込む前の検査。記録の種類ごとに欠かせない項目
+const NEED = { entries: ['menuId', 'date'], days: ['date'], body: ['date'], rom: ['date'], perf: ['date', 'kind'], menus: ['catId', 'name'], cats: ['name'] };
+export function checkImport(json) {
+  if (!json || json.app !== 'pitchlab' || !json.data || typeof json.data !== 'object') throw new Error('このアプリの書き出しファイルではありません');
+  let n = 0;
+  for (const st of STORES) {
+    const a = json.data[st];
+    if (!Array.isArray(a)) throw new Error(`ファイルが壊れているか、一部が欠けています（${st}）`);
+    const kf = KEY[st] || 'id', seen = new Set();
+    for (const r of a) {
+      if (!r || typeof r !== 'object' || typeof r[kf] !== 'string' || !r[kf]) throw new Error(`ファイルが壊れています（${st} にキーの無い記録）`);
+      if (seen.has(r[kf])) throw new Error(`ファイルが壊れています（${st} に同じキーの記録が2つ）`);
+      seen.add(r[kf]);
+      for (const f of NEED[st] || []) if (r[f] === undefined || r[f] === null || r[f] === '') throw new Error(`ファイルが壊れています（${st} に「${f}」の無い記録）`);
+    }
+    if (st !== 'kv') n += a.length;
+  }
+  if (!n) throw new Error('ファイルに記録が1件もありません。いまのデータはそのままです');
+  return n;
 }
 export async function importAll(json, { replace = true } = {}) {
-  if (!json || json.app !== 'pitchlab' || !json.data) throw new Error('このアプリの書き出しファイルではありません');
-  // 消す前に中身を確かめる（壊れたファイルで今のデータを失わない）
-  for (const st of STORES) {
-    const a = json.data[st]; if (a === undefined) continue;
-    if (!Array.isArray(a)) throw new Error(`ファイルが壊れています（${st}）`);
-    const kf = KEY[st] || 'id';
-    if (a.some(r => !r || typeof r !== 'object' || typeof r[kf] !== 'string' || !r[kf])) throw new Error(`ファイルが壊れています（${st} にキーの無い記録）`);
-  }
+  checkImport(json); // 消す前に中身を確かめる（壊れたファイル・空のファイルで今のデータを失わない）
   await tx(STORES, 'readwrite', t => {
     for (const s of STORES) {
       const os = t.objectStore(s); if (replace) os.clear();
@@ -126,6 +141,6 @@ export const profile = () => ({ heightCm: KV.heightCm ?? null, hand: KV.hand || 
 // その日以前で最も近い体重
 export function weightOn(date) {
   let w = null;
-  for (const b of S.body) { if (b.date > date) break; if (typeof b.weight === 'number') w = b.weight; }
-  return w;
+  for (const b of S.body) { if (b.date > date) break; if (typeof b.weight === 'number' && !(w && w.date === b.date && w.am)) w = { date: b.date, am: b.timing === 'am', v: b.weight }; } // 同じ日は朝の測定を優先
+  return w ? w.v : null;
 }

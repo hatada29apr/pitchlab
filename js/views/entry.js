@@ -68,12 +68,14 @@ export function view(root, params) {
       root.querySelector('#en-kpi').innerHTML = kpis();
     });
     box.addEventListener('focusin', ev => { if (ev.target.matches('input')) focus = ev.target; });
+    // 最後に触った行（描き直しや削除で消えた行なら最後の行）
+    const rowOf = () => { const r = focus?.isConnected ? focus.closest('tr[data-i]') : null, i = r ? +r.dataset.i : -1; return i >= 0 && i < e.data.sets.length ? i : e.data.sets.length - 1; };
     box.addEventListener('click', ev => {
       const tr = ev.target.closest('tr[data-i]');
       if (ev.target.closest('[data-done]')) { readInputs(); const s = e.data.sets[+tr.dataset.i]; s.done = s.done === false; render(); return; }
       if (ev.target.closest('[data-rm]')) { readInputs(); if (e.data.sets.length > 1) e.data.sets.splice(+tr.dataset.i, 1); render(); return; }
-      const g = ev.target.closest('[data-g]'); if (g) { readInputs(); const i = focus?.closest('tr[data-i]') ? +focus.closest('tr[data-i]').dataset.i : e.data.sets.length - 1; e.data.sets[i].g = +g.dataset.g; render(); return; }
-      const st = ev.target.closest('[data-step]'); if (st) { readInputs(); const i = focus?.closest('tr[data-i]') ? +focus.closest('tr[data-i]').dataset.i : e.data.sets.length - 1; const s = e.data.sets[i]; s.w = Math.max(0, Math.round(((s.w || 0) + +st.dataset.step) * 100) / 100); render(); root.querySelector(`tr[data-i="${i}"] [data-f="w"]`)?.focus(); return; }
+      const g = ev.target.closest('[data-g]'); if (g) { readInputs(); const i = rowOf(); e.data.sets[i].g = +g.dataset.g; render(); return; }
+      const st = ev.target.closest('[data-step]'); if (st) { readInputs(); const i = rowOf(); const s = e.data.sets[i]; s.w = Math.max(0, Math.round(((s.w || 0) + +st.dataset.step) * 100) / 100); render(); root.querySelector(`tr[data-i="${i}"] [data-f="w"]`)?.focus(); return; }
       if (ev.target.closest('#en-add')) { readInputs(); const last = e.data.sets[e.data.sets.length - 1]; e.data.sets.push({ ...last, ...(t === 'wr' ? { done: true } : {}) }); render(); return; }
     });
     root.querySelector('#en-max')?.addEventListener('change', ev => { e.max1rm = ev.target.checked; });
