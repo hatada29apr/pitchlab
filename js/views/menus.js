@@ -2,6 +2,7 @@ import { S, put, putMany, del, delWhere, uid, catById } from '../db.js';
 import { esc, nav, icon, sheet, confirmSheet, toast, COLORS } from '../ui.js';
 import { TYPES, PARTS, SLOTS } from '../seed.js';
 import { catColor } from './common.js';
+import { isEasy, setMode } from '../mode.js';
 
 let editMode = false;
 const rerender = () => window.dispatchEvent(new Event('pl:rerender'));
@@ -10,6 +11,7 @@ export function view(root) {
     if (document.body.dataset.view !== 'menus') return; // シートや保存を待つ間に別の画面へ移った
     root.innerHTML = `${nav('Menu', '大分類とメニュー', `<a class="iconbtn" href="#/help" aria-label="使い方ガイド" id="go-help">${icon('help')}</a><a class="iconbtn" href="#/settings" aria-label="設定" id="go-settings">${icon('gear')}</a>`)}
     <div class="body">
+      <div class="modeline"><span class="cap">モード</span><div class="seg" id="mn-mode"><button data-mode="easy" class="${isEasy() ? 'on' : ''}">かんたん</button><button data-mode="pro" class="${isEasy() ? '' : 'on'}">プロ</button></div><a class="em" href="#/settings/easy">項目を選ぶ</a></div>
       <a class="card edge guidecard" href="#/help" id="mn-help"><span class="disp">GUIDE</span><b>使い方ガイド</b><span class="muted small">記録のしかたと、分析の読み方を画像で</span></a>
       <div class="btnrow"><button class="btn2 ${editMode ? 'on' : ''}" id="mn-edit">${editMode ? '並べ替えを終える' : '並べ替え'}</button><button class="btn2" id="mn-addcat">＋ 大分類</button></div>
       ${S.cats.map((c, ci) => { const ms = S.menus.filter(m => m.catId === c.id);
@@ -18,6 +20,7 @@ export function view(root) {
           ${ms.map((m, mi) => `<div class="row ${m.hidden ? 'hid' : ''}"><button class="link grow" data-emenu="${m.id}">${esc(m.name)}<span class="pill">${TYPES[m.type].label}</span>${m.hidden ? '<span class="pill">非表示</span>' : ''}</button>${editMode ? `<button class="iconbtn sm" data-mmove="${m.id},-1" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-mmove="${m.id},1" aria-label="下へ">${icon('down')}</button>` : ''}</div>`).join('')}
           <button class="link addm" data-addm="${c.id}">＋ メニューを追加</button></div>`; }).join('')}
     </div>`;
+    root.querySelector('#mn-mode').onclick = async e => { const b = e.target.closest('[data-mode]'); if (!b) return; await setMode(b.dataset.mode); toast(b.dataset.mode === 'pro' ? 'プロモードにしました' : 'かんたんモードにしました'); render(); };
     root.querySelector('#mn-edit').onclick = () => { editMode = !editMode; render(); };
     root.querySelector('#mn-addcat').onclick = () => editCat(null).then(render);
     root.querySelector('.body').addEventListener('click', async e => {

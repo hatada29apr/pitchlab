@@ -1,3 +1,4 @@
+import { dayHref } from '../mode.js';
 import { S, put, del, profile } from '../db.js';
 import { isNum, ffm, ffmi } from '../calc.js';
 import { esc, nav, num, toast, confirmSheet, fmt, jpDate } from '../ui.js';
@@ -17,7 +18,7 @@ export function view(root, params) {
   function render() {
     const [p, it] = sel.split(':'), cur = rec.parts?.[p]?.[it];
     const f = ffm(rec.weight, rec.fat), fi = ffmi(f, prof.heightCm), z = existing ? bodyZ(rec).slice(0, 2) : [];
-    root.innerHTML = `${nav('Body Check', `${jpDate(ds)} ・ 体の状態`, `<button class="act" id="b-save">保存</button>`, `#/day/${ds}`)}
+    root.innerHTML = `${nav('Body Check', `${jpDate(ds)} ・ 体の状態`, `<button class="act" id="b-save">保存</button>`, dayHref(ds))}
     <div class="body">
       <div class="seg" id="b-tm">${TIMINGS.map(([k, l]) => `<a href="#/body/${ds}/${k}" class="${k === timing ? 'on' : ''}">${l}</a>`).join('')}</div>
       <div class="card"><div class="hd"><b>部位 × 項目</b><button class="em" id="b-copy">前回と同じ</button></div>
@@ -59,9 +60,9 @@ export function view(root, params) {
       const any = Object.values(rec.parts).some(o => Object.values(o).some(isNum)) || isNum(rec.weight) || isNum(rec.fat);
       if (!any) { toast('値が入っていません'); return; }
       if (isNum(rec.fat) && (rec.fat < 0 || rec.fat >= 100)) { toast('体脂肪率は 0〜100 の範囲で'); return; }
-      delete rec.demo; await put('body', rec); toast('保存しました'); location.hash = `#/day/${ds}`;
+      delete rec.demo; await put('body', rec); toast('保存しました'); location.hash = dayHref(ds);
     };
-    root.querySelector('#b-del')?.addEventListener('click', async () => { if (await confirmSheet('体の状態を削除しますか', `${jpDate(ds)}（${timing === 'am' ? '朝' : '練習後'}）。元に戻せません。`, { ok: '削除する', danger: true })) { await del('body', rec.id); location.hash = `#/day/${ds}`; } });
+    root.querySelector('#b-del')?.addEventListener('click', async () => { if (await confirmSheet('体の状態を削除しますか', `${jpDate(ds)}（${timing === 'am' ? '朝' : '練習後'}）。元に戻せません。`, { ok: '削除する', danger: true })) { await del('body', rec.id); location.hash = dayHref(ds); } });
   }
   render();
 }

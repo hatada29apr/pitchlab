@@ -1,3 +1,4 @@
+import { dayHref } from '../mode.js';
 import { S, put, del, uid, menuById, catById, weightOn } from '../db.js';
 import { isNum, e1rm } from '../calc.js';
 import { esc, num, hero, icon, toast, confirmSheet, fmt, jpDate } from '../ui.js';
@@ -25,9 +26,9 @@ export function view(root, params) {
 
   function setsTable() {
     const d = e.data;
-    if (t === 'wr') return `<table class="sets"><tr><th>SET</th><th>KG</th><th>REP</th><th>e1RM</th><th>済</th><th></th></tr>${d.sets.map((s, i) => `<tr data-i="${i}"><td class="disp sn">${i + 1}</td><td><input class="in num" data-f="w" inputmode="decimal" value="${s.w ?? ''}" aria-label="${i + 1}セット目の重量"></td><td><input class="in num" data-f="r" inputmode="numeric" value="${s.r ?? ''}" aria-label="${i + 1}セット目の回数"></td><td class="num muted" data-e1>${fmt(e1rm(s.w, s.r))}</td><td><button class="ck ${s.done !== false ? 'on' : ''}" data-done aria-label="完了"></button></td><td><button class="iconbtn sm" data-rm aria-label="削除">${icon('x')}</button></td></tr>`).join('')}</table>`;
-    if (t === 'reps' || t === 'time') { const f = t === 'reps' ? 'r' : 'sec'; return `<table class="sets"><tr><th>SET</th><th>${t === 'reps' ? '回数' : '秒'}</th><th></th></tr>${d.sets.map((s, i) => `<tr data-i="${i}"><td class="disp sn">${i + 1}</td><td><input class="in num" data-f="${f}" inputmode="numeric" value="${s[f] ?? ''}"></td><td><button class="iconbtn sm" data-rm aria-label="削除">${icon('x')}</button></td></tr>`).join('')}</table>`; }
-    if (t === 'plyo') return `<table class="sets"><tr><th>SET</th><th>重さ g</th><th>球数</th><th></th></tr>${d.sets.map((s, i) => `<tr data-i="${i}"><td class="disp sn">${i + 1}</td><td><input class="in num" data-f="g" inputmode="numeric" value="${s.g ?? ''}"></td><td><input class="in num" data-f="count" inputmode="numeric" value="${s.count ?? ''}"></td><td><button class="iconbtn sm" data-rm aria-label="削除">${icon('x')}</button></td></tr>`).join('')}</table>
+    if (t === 'wr') return `<table class="sets"><tr><th>セット</th><th>kg</th><th>回数</th><th>推定MAX</th><th>済</th><th></th></tr>${d.sets.map((s, i) => `<tr data-i="${i}"><td class="disp sn">${i + 1}</td><td><input class="in num" data-f="w" inputmode="decimal" value="${s.w ?? ''}" aria-label="${i + 1}セット目の重量"></td><td><input class="in num" data-f="r" inputmode="numeric" value="${s.r ?? ''}" aria-label="${i + 1}セット目の回数"></td><td class="num muted" data-e1>${fmt(e1rm(s.w, s.r))}</td><td><button class="ck ${s.done !== false ? 'on' : ''}" data-done aria-label="完了"></button></td><td><button class="iconbtn sm" data-rm aria-label="削除">${icon('x')}</button></td></tr>`).join('')}</table>`;
+    if (t === 'reps' || t === 'time') { const f = t === 'reps' ? 'r' : 'sec'; return `<table class="sets"><tr><th>セット</th><th>${t === 'reps' ? '回数' : '秒'}</th><th></th></tr>${d.sets.map((s, i) => `<tr data-i="${i}"><td class="disp sn">${i + 1}</td><td><input class="in num" data-f="${f}" inputmode="numeric" value="${s[f] ?? ''}"></td><td><button class="iconbtn sm" data-rm aria-label="削除">${icon('x')}</button></td></tr>`).join('')}</table>`; }
+    if (t === 'plyo') return `<table class="sets"><tr><th>セット</th><th>重さ g</th><th>球数</th><th></th></tr>${d.sets.map((s, i) => `<tr data-i="${i}"><td class="disp sn">${i + 1}</td><td><input class="in num" data-f="g" inputmode="numeric" value="${s.g ?? ''}"></td><td><input class="in num" data-f="count" inputmode="numeric" value="${s.count ?? ''}"></td><td><button class="iconbtn sm" data-rm aria-label="削除">${icon('x')}</button></td></tr>`).join('')}</table>
       <div class="chipsel" id="pw">${PLYO_WEIGHTS.map(g => `<button class="vchip" data-g="${g}">${g}g</button>`).join('')}</div>`;
     if (t === 'dist') return `<div class="grid2"><label class="fld"><span class="cap">距離 km</span><input class="inp num" data-k="km" inputmode="decimal" value="${d.km ?? ''}"></label><label class="fld"><span class="cap">時間 分</span><input class="inp num" data-k="min" inputmode="decimal" value="${d.min ?? ''}"></label></div>`;
     if (t === 'pitch') return `<div class="grid2"><label class="fld"><span class="cap">球数</span><input class="inp num big" data-k="count" inputmode="numeric" value="${d.count ?? ''}"></label><label class="fld"><span class="cap">強度 %（任意）</span><input class="inp num" data-k="effort" inputmode="numeric" value="${d.effort ?? ''}"></label></div><p class="note">球速は「成果 ＞ 球速」に記録します（測定種別ごとに分けるため）</p>`;
@@ -35,10 +36,10 @@ export function view(root, params) {
   }
   function kpis() {
     const st = entryStats(e, m, bw);
-    if (t === 'wr') return `<div class="kpis"><div><div class="cap">Volume</div><div class="v disp num">${Math.round(st.vol).toLocaleString()}<small>kg</small></div></div><div><div class="cap">e1RM</div><div class="v disp num">${fmt(st.e1rm)}<small>kg</small></div></div><div><div class="cap">/ BW</div><div class="v disp num">${isNum(st.ratio) ? st.ratio.toFixed(2) : '—'}<small>${isNum(bw) ? '×' : '体重未入力'}</small></div></div></div>`;
-    if (t === 'plyo') return `<div class="kpis two"><div><div class="cap">Throws</div><div class="v disp num">${st.count}<small>球</small></div></div><div><div class="cap">Load</div><div class="v disp num">${fmt(st.load)}<small>kg×球</small></div></div></div>`;
-    if (t === 'reps') return `<div class="kpis two"><div><div class="cap">Total</div><div class="v disp num">${st.reps}<small>回</small></div></div><div><div class="cap">Sets</div><div class="v disp num">${st.sets}</div></div></div>`;
-    if (t === 'time') return `<div class="kpis two"><div><div class="cap">Total</div><div class="v disp num">${st.sec}<small>秒</small></div></div><div><div class="cap">Sets</div><div class="v disp num">${st.sets}</div></div></div>`;
+    if (t === 'wr') return `<div class="kpis"><div><div class="cap">総重量</div><div class="v disp num">${Math.round(st.vol).toLocaleString()}<small>kg</small></div></div><div><div class="cap">推定MAX</div><div class="v disp num">${fmt(st.e1rm)}<small>kg</small></div></div><div><div class="cap">体重比</div><div class="v disp num">${isNum(st.ratio) ? st.ratio.toFixed(2) : '—'}<small>${isNum(bw) ? '×' : '体重未入力'}</small></div></div></div>`;
+    if (t === 'plyo') return `<div class="kpis two"><div><div class="cap">球数</div><div class="v disp num">${st.count}<small>球</small></div></div><div><div class="cap">量（重さ×球数）</div><div class="v disp num">${fmt(st.load)}<small>kg×球</small></div></div></div>`;
+    if (t === 'reps') return `<div class="kpis two"><div><div class="cap">合計</div><div class="v disp num">${st.reps}<small>回</small></div></div><div><div class="cap">セット</div><div class="v disp num">${st.sets}</div></div></div>`;
+    if (t === 'time') return `<div class="kpis two"><div><div class="cap">合計</div><div class="v disp num">${st.sec}<small>秒</small></div></div><div><div class="cap">セット</div><div class="v disp num">${st.sets}</div></div></div>`;
     return '';
   }
   const hasSets = !!e.data.sets;
@@ -46,11 +47,11 @@ export function view(root, params) {
     root.innerHTML = `${head}<div class="body">
       <div class="card edge" id="en-sets">${setsTable()}
         ${hasSets ? `<div class="btnrow mt"><button class="btn2" id="en-add">＋ セット（前と同じ）</button>${t === 'wr' ? '<div class="pm"><button class="btn2" data-step="-2.5">−2.5</button><button class="btn2" data-step="2.5">＋2.5</button></div>' : ''}</div>` : ''}
-        ${t === 'wr' ? `<label class="tgl mt"><input type="checkbox" id="en-max" ${e.max1rm ? 'checked' : ''}><span>実測1RM のテスト（1回のセットを実測値として記録）</span></label>` : ''}
+        ${t === 'wr' ? `<label class="tgl mt"><input type="checkbox" id="en-max" ${e.max1rm ? 'checked' : ''}><span>MAX を測った（1回だけ挙げたセットを、推定ではなく実測の MAX として記録）</span></label>` : ''}
       </div>
       <div id="en-kpi">${kpis()}</div>
       <label class="fld"><span class="cap">メモ</span><textarea class="inp" id="en-note" rows="2">${esc(e.note || '')}</textarea></label>
-      <div class="btnrow"><button class="btn" id="en-save">保存</button>${isNew ? `<a class="btn2" href="#/day/${e.date}">やめる</a>` : `<button class="btn2 danger-t" id="en-del">削除</button>`}</div>
+      <div class="btnrow"><button class="btn" id="en-save">保存</button>${isNew ? `<a class="btn2" href="${dayHref(e.date)}">やめる</a>` : `<button class="btn2 danger-t" id="en-del">削除</button>`}</div>
     </div>`;
     bind();
   }
@@ -81,10 +82,10 @@ export function view(root, params) {
       const st = entryStats(e, m, bw), empty = (t === 'dist' && !isNum(e.data.km) && !isNum(e.data.min)) || (t === 'pitch' && !isNum(e.data.count)) || (e.data.sets && (st.sets === 0 || (t === 'plyo' && !st.count)));
       if (empty) { toast('数値を入れてください'); return; }
       const rec = { ...e }; delete rec._prev; delete rec.demo; rec.ts = rec.ts || Date.now();
-      await put('entries', rec); toast('保存しました'); location.hash = `#/day/${e.date}`;
+      await put('entries', rec); toast('保存しました'); location.hash = dayHref(e.date);
     };
     root.querySelector('#en-del')?.addEventListener('click', async () => {
-      if (await confirmSheet('この記録を削除しますか', `${esc(m.name)}（${jpDate(e.date)}）。元に戻せません。`, { ok: '削除する', danger: true })) { await del('entries', e.id); toast('削除しました'); location.hash = `#/day/${e.date}`; }
+      if (await confirmSheet('この記録を削除しますか', `${esc(m.name)}（${jpDate(e.date)}）。元に戻せません。`, { ok: '削除する', danger: true })) { await del('entries', e.id); toast('削除しました'); location.hash = dayHref(e.date); }
     });
   }
   render();

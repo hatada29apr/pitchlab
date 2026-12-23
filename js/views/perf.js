@@ -1,3 +1,4 @@
+import { dayHref } from '../mode.js';
 import { S, put, del, uid } from '../db.js';
 import { isNum, mdc } from '../calc.js';
 import { esc, nav, num, toast, confirmSheet, hero, fmt, fmtSigned, jpDate, shortDate, today } from '../ui.js';
@@ -19,7 +20,7 @@ export function edit(root, params) {
   if (!rec.id || !FIELDS[rec.kind]) { root.innerHTML = '<p class="empty">記録が見つかりません</p>'; return; }
   if (rec.kind === 'metric' && !rec.metricId) rec.metricId = S.metrics[0]?.id;
   const render = () => {
-    root.innerHTML = `${nav('Result', `${jpDate(rec.date)} ・ ${esc(perfLabel(rec))}`, `<button class="act" id="p-save">保存</button>`, `#/day/${rec.date}`)}
+    root.innerHTML = `${nav('Result', `${jpDate(rec.date)} ・ ${esc(perfLabel(rec))}`, `<button class="act" id="p-save">保存</button>`, dayHref(rec.date))}
     <div class="body">
       ${rec.kind === 'velo' ? `<div class="seg" id="p-mode">${VELO_MODES.map(([k, l]) => `<button data-m="${k}" class="${rec.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
       ${rec.kind === 'metric' ? (S.metrics.length ? `<label class="fld"><span class="cap">項目</span><select class="inp" id="p-metric">${S.metrics.map(m => `<option value="${m.id}" ${m.id === rec.metricId ? 'selected' : ''}>${esc(m.name)}（${esc(m.unit || '')}）</option>`).join('')}</select></label>` : '<p class="empty">自分の項目がまだありません。設定で追加してください。</p><a class="btn2" href="#/settings">設定へ</a>') : ''}
@@ -36,9 +37,9 @@ export function edit(root, params) {
       if (!vals.some(isNum)) { toast('数値を入れてください'); return; }
       if (rec.kind === 'metric' && !rec.metricId) { toast('項目を選んでください'); return; }
       if (rec.kind === 'velo' && isNum(rec.avg) && isNum(rec.max) && rec.max < rec.avg) { toast('最高が平均より小さくなっています'); return; }
-      rec.ts = rec.ts || Date.now(); delete rec.demo; await put('perf', rec); toast('保存しました'); location.hash = `#/day/${rec.date}`;
+      rec.ts = rec.ts || Date.now(); delete rec.demo; await put('perf', rec); toast('保存しました'); location.hash = dayHref(rec.date);
     };
-    root.querySelector('#p-del')?.addEventListener('click', async () => { if (await confirmSheet('この記録を削除しますか', '元に戻せません。', { ok: '削除する', danger: true })) { await del('perf', rec.id); location.hash = `#/day/${rec.date}`; } });
+    root.querySelector('#p-del')?.addEventListener('click', async () => { if (await confirmSheet('この記録を削除しますか', '元に戻せません。', { ok: '削除する', danger: true })) { await del('perf', rec.id); location.hash = dayHref(rec.date); } });
   };
   const read = () => { root.querySelectorAll('[data-k]').forEach(i => { rec[i.dataset.k] = num(i.value); }); rec.note = root.querySelector('#p-note')?.value.trim() || ''; };
   render();

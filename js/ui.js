@@ -65,12 +65,13 @@ export const hero = (img, big, sub, cls = '') => `<div class="hero ${cls}"><img 
 // 画面上部のナビ
 export const nav = (en, jp, right = '', back = '') => `<header class="nav">${back ? `<a class="navback" href="${back}" aria-label="戻る">${icon('back')}</a>` : ''}<div class="navt"><h1 class="disp">${en}</h1><div class="jp">${jp}</div></div><div class="navr">${right}</div></header>`;
 
-// ダウンロード（iOS PWA でも動く形）
+// ダウンロード（iOS PWA でも動く形）。共有シートを閉じて取りやめたら false
 export async function download(name, text, mime) {
   const blob = new Blob([text], { type: mime });
-  try { if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: mime })] })) { await navigator.share({ files: [new File([blob], name, { type: mime })] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: mime })] })) { await navigator.share({ files: [new File([blob], name, { type: mime })] }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
 }
 
 // 表示テーマ（auto は端末の設定に従う）。meta theme-color も合わせる

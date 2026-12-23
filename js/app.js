@@ -13,9 +13,11 @@ import * as lab from './views/lab.js';
 import * as menus from './views/menus.js';
 import * as settings from './views/settings.js';
 import * as help from './views/help.js';
+import * as quick from './views/quick.js';
+import { dayHref } from './mode.js';
 
 const ROUTES = {
-  '': [home.view, 'home'], cal: [calendar.view, 'cal'], day: [day.view, 'day'], entry: [entry.view, 'day'],
+  '': [home.view, 'home'], cal: [calendar.view, 'cal'], day: [day.view, 'day'], quick: [quick.view, 'day'], entry: [entry.view, 'day'],
   body: [body.view, 'day'], rom: [rom.view, 'day'], perf: [perf.edit, 'day'], velo: [perf.velo, 'home'],
   lab: [lab.view, 'lab'], menus: [menus.view, 'menus'], settings: [settings.view, 'menus'], help: [help.view, 'menus'],
 };
@@ -33,16 +35,16 @@ function route() {
   const [fn, tab] = ROUTES[name] || ROUTES[''];
   document.body.dataset.view = ROUTES[name] ? (name || 'home') : 'home';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
-  document.querySelector('#tabs a[data-tab="day"]').href = `#/day/${today()}`;
+  document.querySelector('#tabs a[data-tab="day"]').href = dayHref(today());
   try { fn(root, params, query); } catch (e) { console.error(e); root.innerHTML = `<div class="body"><p class="empty">表示できませんでした：${String(e.message || e).replace(/</g, '&lt;')}</p><a class="btn2" href="#/">ホームへ</a></div>`; }
   if (location.hash !== lastHash) { window.scrollTo(0, 0); lastHash = location.hash; }
 }
 
 function tabs() {
   const nav = document.getElementById('tabs');
-  nav.innerHTML = TABS.map(([k, href, ic, l]) => `<a data-tab="${k}" class="${k === 'day' ? 'plus' : ''}" href="${href || `#/day/${today()}`}">${icon(ic)}<span>${l}</span></a>`).join('');
+  nav.innerHTML = TABS.map(([k, href, ic, l]) => `<a data-tab="${k}" class="${k === 'day' ? 'plus' : ''}" href="${href || dayHref(today())}">${icon(ic)}<span>${l}</span></a>`).join('');
   // 日付をまたいで開きっぱなしでも、押した時点の「今日」へ行く
-  nav.addEventListener('click', e => { const a = e.target.closest('a[data-tab="day"]'); if (a) a.href = `#/day/${today()}`; });
+  nav.addEventListener('click', e => { const a = e.target.closest('a[data-tab="day"]'); if (a) a.href = dayHref(today()); });
 }
 
 function registerSW() {

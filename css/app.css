@@ -305,3 +305,44 @@ svg.ch text.hv{font-size:10px;font-weight:700}
 .hcau dt::before{content:"";display:inline-block;width:4px;height:13px;background:var(--brand);margin-right:7px;vertical-align:-1px}
 .hcau dd{margin:2px 0 0 11px;font-size:12.5px;line-height:1.7;color:var(--ink2)}
 @media (min-width:700px){.htiles{grid-template-columns:1fr 1fr 1fr}}
+/* かんたん記録 */
+.qdate{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.qdate b{font-size:15px}
+.qlead{margin:0 0 8px}
+.qcard{padding:14px 13px}
+.qhd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.qhd i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:var(--brand);color:var(--brandInk);font-size:18px;clip-path:polygon(14% 0,100% 0,86% 100%,0 100%)}
+.qhd b{font-size:16px}
+.qhd .qst{margin-left:auto;font-size:11px;font-weight:800;color:var(--ink3);border:1px solid var(--ring);padding:2px 7px}
+.qhd .qst.ok{color:var(--brandInk);background:var(--good);border-color:var(--good)}
+.qcap{font-size:13px;font-weight:800;margin:10px 0 5px}
+.qcap .muted{font-weight:500;font-size:11px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qchips button{padding:10px 12px;border:1.5px solid var(--ring);background:var(--surf2);font-weight:800;font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.qchips button.on{background:var(--ink);color:var(--surf);border-color:var(--ink)}
+.qchips .inp{width:96px;flex:0 0 96px;padding:9px;font-size:15px}
+.quick .scale button{padding:12px 0;font-size:16px}
+.qwords{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;font-size:9px;line-height:1.2;color:var(--ink2);text-align:center;margin-top:3px;word-break:break-all}
+.qwords.two{display:flex;justify-content:space-between;font-size:11px}
+.qsum{margin-top:10px;padding:8px 10px;background:var(--surf2);font-size:13px}
+.qsum b{font-size:24px;margin:0 4px}
+.qpart+.qpart{margin-top:4px}
+.qadd{display:inline-block;margin-top:10px}
+.qstep b{font-size:14px;line-height:1.5}
+.qback{display:block;font-weight:800;color:var(--brand);font-size:13px}
+.center{text-align:center}
+#q-done{margin-top:14px}
+.kpis .v.w{font-size:20px;font-weight:800;line-height:1.7}
+.ebt td{text-align:center}
+.erow{align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--grid)}
+.erow:last-child{border-bottom:0}
+.erow input{margin-top:2px}
+.modeline{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.modeline .seg{flex:1;margin:0}
+.modeline .cap{white-space:nowrap}
+.labhelp{display:flex;justify-content:space-between;gap:8px}
+.eqs{display:flex;flex-direction:column;gap:6px}
+.eq{display:block;width:100%;text-align:left;padding:12px 12px 12px 14px;border:1.5px solid var(--ring);background:var(--surf2);font-weight:800;font-size:14px;color:var(--ink);position:relative}
+.eq::after{content:"›";position:absolute;right:12px;color:var(--ink3)}
+.eq.on{border-color:var(--brand);background:var(--surf);box-shadow:inset 4px 0 0 var(--brand)}
+#lab-pro{margin-top:4px}

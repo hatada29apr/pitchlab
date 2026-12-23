@@ -6,6 +6,8 @@ import { heatmap, scatter, coefChart, lagChart, timeChart, seqColor, seqInk } fr
 import { getVars, datesIn } from '../state.js';
 import { entryStats } from '../vars.js';
 import { catColor } from './common.js';
+import { RECIPES } from '../recipes.js';
+import { isEasy } from '../mode.js';
 
 const FACT = { L: ['LOAD', '負荷'], R: ['RESPONSE', '反応'], O: ['OUTPUT', '成果'] };
 const METHODS = [['corr', '相関'], ['reg', '重回帰'], ['pca', '主成分'], ['lag', 'ラグ'], ['trend', '推移'], ['pivot', 'ピボット']];
@@ -58,7 +60,7 @@ function result0(cfg, { compact = false } = {}) {
     const cells = T.map((a, i) => T.map((b, j) => (i === j ? { r: 1, n: 0 } : C.length ? partialCorr(a, b, C, cfg.ctype) : corr(a, b, cfg.ctype))));
     if (vs.length < 2) return guide('選んだ変数のうち、データがあるものが2つ未満です');
     const nmin = Math.min(...cells.flatMap((r, i) => r.filter((_, j) => j < i).map(c => c.n)));
-    let out = `${heatmap(vs.slice(0, k).map(v => v.label), cells)}<div class="legend sp"><span>青＝逆に動く</span><span>灰＝無関係</span><span>赤＝一緒に動く</span></div>`;
+    let out = `${heatmap(vs.slice(0, k).map(v => v.label), cells)}<div class="legend sp"><span>青＝逆に動く</span><span>灰＝はっきりした直線の関係なし</span><span>赤＝一緒に動く</span></div>`;
     if (compact) return out;
     out += `<p class="note">${cfg.ctype === 'spearman' ? 'Spearman（順位）' : 'Pearson'}${C.length ? ` ・ 偏相関（制御：${vs.slice(k).map(v => esc(v.label)).join('、')}）` : ''} ・ ${cond(cfg)} ・ 最小 n=${nmin}。マスをタップすると散布図が出る。</p>`;
     if (nmin < 10) out += `<div class="warn">対になるデータが ${nmin} 件しかない組がある。10 件未満の相関は偶然でも大きく出る</div>`;
@@ -153,11 +155,15 @@ export function renderCompact(cfg) { try { return `<div class="compact">${result
 
 export function view(root, params, query) {
   let cfg = { ...defaultCfg(), ...(KV.lab || {}) };
-  if (query.v) { const sv = S.views.find(v => v.id === query.v); if (sv) cfg = { ...defaultCfg(), ...structuredClone(sv.cfg) }; }
+  if (query.v) { const sv = S.views.find(v => v.id === query.v); if (sv) cfg = { ...defaultCfg(), ...structuredClone(sv.cfg), recipe: null }; }
+  // かんたん表示：知りたいこと（レシピ）を選ぶだけ。プロ表示：変数と手法を自分で組む
+  const easy = query.pro ? false : query.easy ? true : query.v ? false : isEasy();
   const { vars } = getVars();
   const known = new Set(vars.map(v => v.key));
   const prune = c => { c.y = c.y.filter(k => known.has(k)); c.x = c.x.filter(k => known.has(k)); c.c = c.c.filter(k => known.has(k)); return c; };
   prune(cfg);
+  // かんたん表示は毎回レシピの元の条件から作り直す（前回足りなかった変数が、記録が増えて使えるようになっていることがある）
+  if (easy && cfg.recipe) { const rc0 = RECIPES.find(r => r.id === cfg.recipe); if (rc0) cfg = prune({ ...defaultCfg(), range: 'all', ...structuredClone(rc0.cfg), recipe: rc0.id, sel: cfg.sel, piv: rc0.cfg.method === 'pivot' && cfg.method === 'pivot' ? cfg.piv : (structuredClone(rc0.cfg.piv) || defaultCfg().piv) }); }
   const openGroups = new Set();
 
   const save = () => setKV('lab', { ...cfg, sel: null });
@@ -173,10 +179,11 @@ export function view(root, params, query) {
   function render() {
     const scrollY = window.scrollY;
     const empty = !vars.length;
+    if (easy) { renderEasy(empty); window.scrollTo(0, scrollY); if (!empty) bindEasy(); return; }
     root.innerHTML = `${hero('hero_plyo.jpg', 'Analysis <b>Lab</b>', '負荷・反応・成果から変数を選び、手法を切り替えて分析する', 'sm')}
     <div class="body">
       ${empty ? '<div class="card edge"><b>まだ分析できるデータがありません</b><p class="note">記録が溜まると、ここに変数が並びます。先に試したい場合は、設定の「お試しデータ」を入れてください。</p><a class="btn2" href="#/settings">設定へ</a></div>' : `
-      <div class="labhelp"><a class="em" href="#/help/lab" id="lab-help">分析の使い方 ・ 目的別レシピ →</a></div>
+      <div class="labhelp"><a class="em" href="#/lab?easy=1" id="lab-easy">‹ 知りたいことから選ぶ</a><a class="em" href="#/help/lab" id="lab-help">分析の使い方 →</a></div>
       <div class="seg wrap" id="lab-m">${METHODS.map(([k, l]) => `<button data-m="${k}" class="${cfg.method === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       ${cfg.method === 'pivot' ? pivotControls() : ''}
       <div class="opt" id="lab-opt">
@@ -207,29 +214,54 @@ export function view(root, params, query) {
       <label>集計<select disabled><option>合計</option></select></label></div>
       <div class="crumb" id="lab-crumb"><button data-up="-1">全体</button>${pv.drill.map((d, i) => ` › <button data-up="${i}">${esc(lbl(d.key))}</button>`).join('')}</div>`;
   }
+  function renderEasy(empty) {
+    const rc = RECIPES.find(r => r.id === cfg.recipe);
+    root.innerHTML = `${hero('hero_plyo.jpg', 'Analysis <b>Lab</b>', '知りたいことを選ぶと、結果と読み方が出ます', 'sm')}
+    <div class="body">
+      ${empty ? '<div class="card edge"><b>まだ分析できるデータがありません</b><p class="note">記録が溜まると、ここで分析できます。先に試したい場合は、設定の「お試しデータ」を入れてください。</p><a class="btn2" href="#/settings">設定へ</a></div>' : `
+      <div class="card"><div class="hd"><b>知りたいことを選ぶ</b></div>
+        <div class="eqs" id="lab-q">${RECIPES.map(r => `<button class="eq ${rc === r ? 'on' : ''}" data-q="${r.id}">${esc(r.q)}</button>`).join('')}</div></div>
+      ${rc && miss(rc) ? `<p class="warn" id="lab-miss">この質問に使う項目（${esc([rc.y, rc.x, rc.c].filter(t => t && t !== '—').join('・'))}）のうち、まだ記録が無いものがあります。記録がたまると結果が出ます。足りない項目は、設定の「かんたん記録に出す項目」で足せます。</p>` : ''}
+      ${rc ? `<div class="card" id="lab-out">${result(cfg)}</div>
+      <div class="card" id="lab-say"><div class="hd"><b>読み方</b><a class="em" href="#/help/${rc.img}">くわしく →</a></div>
+        <ul class="hnotes">${rc.say.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p class="note">分かるのは「一緒に動く」ことまでで、どちらが原因かは分かりません。記録が少ないうちは偶然でも大きく出ます。結果がうまく出ないときは、下の「条件を自分で組む」で期間や集計単位を変えられます。</p></div>` : '<p class="empty">上から1つ選ぶと、ここに結果と読み方が出ます</p>'}
+      <a class="btn2" href="#/lab?pro=1" id="lab-pro">条件を自分で組む（プロ）</a>`}
+    </div>`;
+  }
+  const miss = rc => [...(rc.cfg.y || []), ...(rc.cfg.x || []), ...(rc.cfg.c || [])].some(k => !known.has(k));
+  function bindEasy() {
+    root.querySelector('#lab-q').onclick = e => {
+      const b = e.target.closest('[data-q]'); if (!b) return; const rc = RECIPES.find(r => r.id === b.dataset.q);
+      cfg = prune({ ...defaultCfg(), range: 'all', ...structuredClone(rc.cfg), recipe: rc.id }); save(); render();
+      requestAnimationFrame(() => root.querySelector('#lab-out')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
+    root.querySelector('#lab-out')?.addEventListener('click', outClick);
+  }
+  function outClick(e) {
+    const c = e.target.closest('[data-cell]'); if (c) { cfg.sel = c.dataset.cell; render(); return; }
+    const d = e.target.closest('[data-drill]'); if (!d) return;
+    if (d.dataset.day) { location.hash = `#/day/${d.dataset.day}`; return; }
+    const { unit } = pivotData(cfg); if (!NEXT[unit]) return;
+    cfg.piv.drill = [...cfg.piv.drill, { unit, key: d.dataset.drill, next: NEXT[unit] }]; save(); render();
+  }
   const NEXT = { year: 'month', month: 'week', week: 'day' };
   function bind() {
-    root.querySelector('#lab-m').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; cfg.method = b.dataset.m; cfg.sel = null; save(); render(); };
+    root.querySelector('#lab-m').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; cfg.method = b.dataset.m; cfg.sel = null; cfg.recipe = null; save(); render(); };
     root.querySelector('#lab-role')?.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; cfg.role = b.dataset.r; save(); render(); });
-    root.querySelector('#lab-clear')?.addEventListener('click', () => { cfg.y = []; cfg.x = []; cfg.c = []; cfg.sel = null; save(); render(); });
+    root.querySelector('#lab-clear')?.addEventListener('click', () => { cfg.y = []; cfg.x = []; cfg.c = []; cfg.sel = null; cfg.recipe = null; save(); render(); });
     root.querySelector('#lab-vars')?.addEventListener('click', e => {
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
       const had = cfg[cfg.role].includes(k);
       cfg.y = cfg.y.filter(x => x !== k); cfg.x = cfg.x.filter(x => x !== k); cfg.c = cfg.c.filter(x => x !== k);
       if (!had) { if (cfg.role === 'y' && ['reg', 'lag'].includes(cfg.method)) cfg.y = []; cfg[cfg.role].push(k); }
-      cfg.sel = null; save(); render();
+      cfg.sel = null; cfg.recipe = null; save(); render();
     });
     root.querySelector('#lab-vars')?.addEventListener('toggle', e => { const d = e.target.closest('details'); if (d?.open) openGroups.add(d.dataset.g); else if (d) openGroups.delete(d.dataset.g); }, true);
-    root.querySelector('#lab-opt').addEventListener('change', e => { const s = e.target.closest('[data-o]'); if (!s) return; const o = s.dataset.o; cfg[o] = o === 'lag' ? +s.value : o === 'detrend' ? s.value === '1' : s.value; if (o === 'unit') cfg.piv.drill = []; save(); render(); });
-    root.querySelector('#lab-piv')?.addEventListener('change', e => { const s = e.target.closest('[data-p]'); if (!s) return; cfg.piv[s.dataset.p] = s.value; if (s.dataset.p === 'cols') cfg.piv.drill = []; save(); render(); });
+    root.querySelector('#lab-opt').addEventListener('change', e => { const s = e.target.closest('[data-o]'); if (!s) return; const o = s.dataset.o; cfg[o] = o === 'lag' ? +s.value : o === 'detrend' ? s.value === '1' : s.value; if (o === 'unit') cfg.piv.drill = []; cfg.recipe = null; save(); render(); });
+    root.querySelector('#lab-piv')?.addEventListener('change', e => { const s = e.target.closest('[data-p]'); if (!s) return; cfg.piv[s.dataset.p] = s.value; if (s.dataset.p === 'cols') cfg.piv.drill = []; cfg.recipe = null; save(); render(); });
     root.querySelector('#lab-crumb')?.addEventListener('click', e => { const b = e.target.closest('[data-up]'); if (!b) return; cfg.piv.drill = cfg.piv.drill.slice(0, +b.dataset.up + 1); save(); render(); });
-    root.querySelector('#lab-out').addEventListener('click', e => {
-      const c = e.target.closest('[data-cell]'); if (c) { cfg.sel = c.dataset.cell; render(); return; }
-      const d = e.target.closest('[data-drill]'); if (!d) return;
-      if (d.dataset.day) { location.hash = `#/day/${d.dataset.day}`; return; }
-      const { unit } = pivotData(cfg); if (!NEXT[unit]) return;
-      cfg.piv.drill = [...cfg.piv.drill, { unit, key: d.dataset.drill, next: NEXT[unit] }]; save(); render();
-    });
+    root.querySelector('#lab-out').addEventListener('click', outClick);
     root.querySelector('#lab-save').onclick = async () => {
       const name = await promptSheet('ビューに名前を付ける', { placeholder: '例：球速の要因（週）' }); if (!name) return;
       await put('views', { id: uid('v'), name, cfg: { ...structuredClone(cfg), sel: null }, pinned: true }); toast('保存してホームに固定しました'); render();
@@ -242,7 +274,7 @@ export function view(root, params, query) {
     sheet(`<h3 class="sh-t">保存したビュー</h3><div id="vl">${list()}</div><button class="btn2" data-close>閉じる</button>`, {
       onMount: (el, close) => el.querySelector('#vl').onclick = async e => {
         const o = e.target.closest('[data-open]'), p = e.target.closest('[data-pin]'), d = e.target.closest('[data-del]');
-        if (o) { const v = S.views.find(x => x.id === o.dataset.open); cfg = prune({ ...defaultCfg(), ...structuredClone(v.cfg) }); save(); close(); render(); }
+        if (o) { const v = S.views.find(x => x.id === o.dataset.open); cfg = prune({ ...defaultCfg(), ...structuredClone(v.cfg), recipe: null }); save(); close(); render(); }
         if (p) { const v = S.views.find(x => x.id === p.dataset.pin); await put('views', { ...v, pinned: !v.pinned }); el.querySelector('#vl').innerHTML = list(); }
         if (d) { const v = S.views.find(x => x.id === d.dataset.del); close(); if (await confirmSheet('ビューを削除しますか', esc(v.name), { ok: '削除する', danger: true })) { await del('views', v.id); render(); } }
       },

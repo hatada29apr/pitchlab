@@ -116,11 +116,11 @@ export function buildVars(data, opt = {}) {
   const smooth = (src, key, label, unit) => {
     const ser = dates.map(d => (src.has(d) ? src.get(d) : null));
     const e7 = ewma(ser, 7), e28 = ewma(ser, 28), ac = acwrEwma(ser);
-    V(`${key}:e7`, `${label} 7日EWMA`, 'L', unit, 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, e7[i].warm ? e7[i].v : null])));
-    V(`${key}:e28`, `${label} 28日EWMA`, 'L', unit, 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, e28[i].warm ? e28[i].v : null])));
-    V(`${key}:acwr`, `${label} ACWR`, 'L', '比', 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, ac[i]])));
+    V(`${key}:e7`, `${label} 7日平均（EWMA）`, 'L', unit, 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, e7[i].warm ? e7[i].v : null])));
+    V(`${key}:e28`, `${label} 28日平均（EWMA）`, 'L', unit, 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, e28[i].warm ? e28[i].v : null])));
+    V(`${key}:acwr`, `${label} 急増度（ACWR）`, 'L', '比', 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, ac[i]])));
   };
-  smooth(sr, 'L:srpe', 'sRPE', 'AU'); smooth(pit, 'L:pitch', '球数', '球');
+  smooth(sr, 'L:srpe', '負荷', 'AU'); smooth(pit, 'L:pitch', '球数', '球');
 
   // ---- 反応
   for (const [tm] of TIMINGS) for (const [p] of PARTS) for (const [it] of ITEMS) {

@@ -1,3 +1,4 @@
+import { dayHref } from '../mode.js';
 import { S, dayOf, menuById } from '../db.js';
 import { pad, isNum } from '../calc.js';
 import { esc, nav, today, icon, enDate, jpDate } from '../ui.js';
@@ -37,7 +38,7 @@ function openDay(root, ds) {
   root.querySelector('.daysheet')?.remove();
   const ents = S.entries.filter(e => e.date === ds), day = dayOf(ds), perf = S.perf.filter(p => p.date === ds && p.kind === 'velo'), b = bodyOn(ds), { md, wd } = enDate(ds);
   const el = document.createElement('div'); el.className = 'daysheet';
-  el.innerHTML = `<div class="ds-h"><b class="disp">${md} <span>${wd}</span></b><a class="em" href="#/day/${ds}" id="ds-go">記録・編集 →</a></div>
+  el.innerHTML = `<div class="ds-h"><b class="disp">${md} <span>${wd}</span></b><a class="em" href="${dayHref(ds)}" id="ds-go">記録・編集 →</a></div>
     ${day?.rest ? '<div class="row"><span>休養日</span></div>' : ''}
     ${ents.slice(0, 5).map(e => { const mm = menuById(e.menuId); return `<div class="row"><span><span class="bar4" style="--cc:${catColor(mm?.catId)}"></span>${esc(mm?.name || '—')}</span><span class="num muted">${esc(entryStats(e, mm).text)}</span></div>`; }).join('')}
     ${ents.length > 5 ? `<div class="row muted">ほか ${ents.length - 5} 件</div>` : ''}

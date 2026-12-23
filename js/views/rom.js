@@ -1,3 +1,4 @@
+import { dayHref } from '../mode.js';
 import { S, put, del, uid } from '../db.js';
 import { isNum, mean, mdc } from '../calc.js';
 import { esc, nav, num, toast, confirmSheet, sheet, fmtSigned, jpDate, icon } from '../ui.js';
@@ -20,7 +21,7 @@ export function view(root, params) {
 
   function render() {
     const items = ROM_ITEMS.filter(it => rec.method !== 'self' || it.self), dv = romDerived(rec.v);
-    root.innerHTML = `${nav('Mobility', `${jpDate(rec.date)} ・ 可動域`, `<button class="act" id="r-save">保存</button>`, `#/day/${rec.date}`)}
+    root.innerHTML = `${nav('Mobility', `${jpDate(rec.date)} ・ 可動域`, `<button class="act" id="r-save">保存</button>`, dayHref(rec.date))}
     <div class="body">
       <div class="seg" id="r-meth"><button data-m="passive" class="${rec.method !== 'self' ? 'on' : ''}">他動・補助あり</button><button data-m="self" class="${rec.method === 'self' ? 'on' : ''}">セルフ</button></div>
       <div class="grid3">
@@ -53,9 +54,9 @@ export function view(root, params) {
     root.querySelector('#r-save').onclick = async () => {
       read(); for (const k of Object.keys(rec.v)) if (!Object.keys(rec.v[k]).length) delete rec.v[k];
       if (!Object.keys(rec.v).length) { toast('値が入っていません'); return; }
-      rec.ts = rec.ts || Date.now(); delete rec.demo; await put('rom', rec); toast('保存しました'); location.hash = `#/day/${rec.date}`;
+      rec.ts = rec.ts || Date.now(); delete rec.demo; await put('rom', rec); toast('保存しました'); location.hash = dayHref(rec.date);
     };
-    root.querySelector('#r-del')?.addEventListener('click', async () => { if (await confirmSheet('この測定を削除しますか', '元に戻せません。', { ok: '削除する', danger: true })) { await del('rom', rec.id); location.hash = `#/day/${rec.date}`; } });
+    root.querySelector('#r-del')?.addEventListener('click', async () => { if (await confirmSheet('この測定を削除しますか', '元に戻せません。', { ok: '削除する', danger: true })) { await del('rom', rec.id); location.hash = dayHref(rec.date); } });
   }
   render();
 }

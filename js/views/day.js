@@ -1,3 +1,4 @@
+import { isEasy } from '../mode.js';
 import { S, put, del, dayOf, menuById, catById } from '../db.js';
 import { addDays, isNum } from '../calc.js';
 import { esc, nav, num, icon, enDate, jpDate, sheet, fmt } from '../ui.js';
@@ -16,23 +17,24 @@ export function view(root, params) {
   const v = k => (isNum(day[k]) ? day[k] : '');
   root.innerHTML = `${nav(`${md} <span class="wd">${wd}</span>`, jpDate(ds), `<a class="iconbtn" href="#/day/${addDays(ds, -1)}" aria-label="前の日">${icon('back')}</a><a class="iconbtn" href="#/day/${addDays(ds, 1)}" aria-label="次の日">${icon('next')}</a>`)}
   <div class="body">
+    ${isEasy() ? `<a class="card qback" href="#/quick/${ds}" id="d-quick">‹ かんたん記録に戻る</a>` : ''}
     <div class="card edge">
       <div class="hd"><b>練習</b><label class="tgl"><input type="checkbox" id="d-rest" ${day.rest ? 'checked' : ''}><span>休養日</span></label></div>
       <div class="grid3 ${day.rest ? 'dim' : ''}" id="d-train">
-        <label class="fld"><span class="cap">Time</span><input class="inp num" id="d-min" inputmode="decimal" value="${v('min')}" placeholder="分"></label>
-        <label class="fld"><span class="cap">RPE 0-10</span><input class="inp num" id="d-rpe" inputmode="decimal" value="${v('rpe')}" placeholder="きつさ"></label>
-        <div class="fld"><span class="cap">sRPE</span><div class="calc disp num" id="d-srpe">${srpeText(day)}</div></div>
+        <label class="fld"><span class="cap">練習時間（分）</span><input class="inp num" id="d-min" inputmode="decimal" value="${v('min')}" placeholder="分"></label>
+        <label class="fld"><span class="cap">きつさ 0〜10</span><input class="inp num" id="d-rpe" inputmode="decimal" value="${v('rpe')}" placeholder="きつさ"></label>
+        <div class="fld"><span class="cap">負荷（時間×きつさ）</span><div class="calc disp num" id="d-srpe">${srpeText(day)}</div></div>
       </div>
       <div class="grid3">
-        <label class="fld"><span class="cap">Sleep</span><input class="inp num" id="d-sleepH" inputmode="decimal" value="${v('sleepH')}" placeholder="時間"></label>
-        <label class="fld"><span class="cap">質 1-5</span><input class="inp num" id="d-sleepQ" inputmode="numeric" value="${v('sleepQ')}" placeholder="1〜5"></label>
+        <label class="fld"><span class="cap">睡眠（時間）</span><input class="inp num" id="d-sleepH" inputmode="decimal" value="${v('sleepH')}" placeholder="時間"></label>
+        <label class="fld"><span class="cap">睡眠の質 1〜5</span><input class="inp num" id="d-sleepQ" inputmode="numeric" value="${v('sleepQ')}" placeholder="1〜5"></label>
         <div class="fld"><span class="cap">保存</span><div class="saved" id="d-saved">自動</div></div>
       </div>
-      <p class="note">RPE は練習全体のきつさ（0＝安静 … 10＝限界）。練習が終わってから 30 分ほど後に付ける</p>
+      <p class="note">きつさ（RPE）は練習全体をふり返って付ける（0＝安静、3＝ふつう、5＝きつい、7＝とてもきつい、10＝限界）。練習が終わって 30 分ほど後が目安。負荷（sRPE）＝練習時間×きつさ</p>
     </div>
 
     <div class="card"><div class="hd"><b>トレーニング</b><span class="muted small">${ents.length} 件</span></div>
-      <div id="d-ents">${ents.map(e => { const m = menuById(e.menuId), st = entryStats(e, m, bw); return `<a class="row link" href="#/entry/${e.id}" data-entry="${e.id}"><span><span class="bar4" style="--cc:${catColor(m?.catId)}"></span>${esc(m?.name || '（削除されたメニュー）')}</span><span class="num muted">${esc(st.text)}${isNum(st.e1rm) ? ` ・ e1RM ${fmt(st.e1rm)}` : ''}</span></a>`; }).join('') || '<p class="empty">まだありません</p>'}</div>
+      <div id="d-ents">${ents.map(e => { const m = menuById(e.menuId), st = entryStats(e, m, bw); return `<a class="row link" href="#/entry/${e.id}" data-entry="${e.id}"><span><span class="bar4" style="--cc:${catColor(m?.catId)}"></span>${esc(m?.name || '（削除されたメニュー）')}</span><span class="num muted">${esc(st.text)}${isNum(st.e1rm) ? ` ・ 推定MAX ${fmt(st.e1rm)}` : ''}</span></a>`; }).join('') || '<p class="empty">まだありません</p>'}</div>
       <button class="btn" id="d-add">＋ メニューを追加</button>
     </div>
 
