@@ -2,7 +2,7 @@
 // q：知りたいこと / say：かんたん表示での読み方（専門用語を使わない） / read：ガイドとプロ向けの読み方
 export const RECIPES = [
   { id: 'r-fatigue', q: '疲労と一緒に増えやすい負荷はどれ？', img: 'corr', method: '相関', y: '全身 疲労（練習後）', x: '負荷 7日平均・負荷 急増度（ACWR）・睡眠時間', unit: '週',
-    cfg: { method: 'corr', unit: 'week', y: ['R:b:post:whole:f'], x: ['L:srpe:e7', 'L:srpe:acwr', 'R:sleepH'] },
+    cfg: { method: 'corr', unit: 'week', y: ['R:b:post:whole:f'], x: ['L:srpe:e7', 'L:srpe:acwr', 'R:sleepH'] }, sumX: ['L:srpe:e7', 'L:srpe:acwr'], // ひとことは負荷の中から答える
     say: ['いちばん上の行（全身の疲労）で、色の濃いマスを探す', '赤いほど「その週は一緒に増える」、青いほど「逆に動く」', 'マスを押すと週ごとの点が出る。点が右上がりに並んでいれば、関係がありそう'],
     read: ['Y の行で、色の濃いマスを探す', '赤いマスを押して散布図を出し、Detrended も赤いままか確かめる', '睡眠が青（逆向き）なら「よく眠れた週ほど疲労が低い」'] },
   { id: 'r-lag', q: '肘の張りは、投げてから何日後に出る？', img: 'lag', method: 'ラグ', y: '肘 張り（練習後）', x: '球数', unit: '日',

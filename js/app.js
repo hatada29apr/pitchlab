@@ -1,6 +1,7 @@
 // 起動・ルーター・タブ・service worker。
 import { init, KV, setKV } from './db.js';
 import { initTips, applyTheme, icon, toast, today, confirmSheet } from './ui.js';
+import { initGlossary } from './glossary.js';
 import { VERSION } from './version.js';
 import * as home from './views/home.js';
 import * as calendar from './views/calendar.js';
@@ -77,7 +78,7 @@ async function main() {
   applyTheme(KV.theme || 'auto');
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(KV.theme || 'auto'));
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-  tabs(); initTips();
+  tabs(); initTips(); initGlossary();
   window.addEventListener('hashchange', route);
   window.addEventListener('pl:rerender', route);
   document.documentElement.dataset.version = VERSION;

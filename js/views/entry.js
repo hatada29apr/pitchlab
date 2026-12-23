@@ -22,7 +22,7 @@ export function view(root, params) {
   const m = menuById(e.menuId), t = m.type, cat = catById(m.catId), bw = weightOn(e.date);
   let focus = null; // 直前に触った入力（±2.5 とプライオ重量のボタンが効く先）
 
-  const head = hero(t === 'plyo' || t === 'pitch' ? 'hero_plyo.jpg' : 'hero_lift.jpg', esc(m.name), `${esc(cat?.name || '')} ・ ${jpDate(e.date)}${e._prev ? ` ・ 前回 ${e._prev.date.slice(5).replace('-', '/')}：${esc(entryStats(e._prev, m).text)}` : ''}`, 'sm');
+  const head = hero(t === 'plyo' || t === 'pitch' ? 'hero_plyo.jpg' : 'hero_lift.jpg', esc(m.name), `${esc(cat?.name || '')} ・ ${jpDate(e.date)}${e._prev ? ` ・ 前回 ${e._prev.date.slice(5).replace('-', '/')}：${esc(entryStats(e._prev, m).text)}` : ''}`, 'sm', t === 'wr' ? 'entry' : 'plyo');
 
   function setsTable() {
     const d = e.data;

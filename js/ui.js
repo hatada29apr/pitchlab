@@ -63,9 +63,13 @@ export function initTips() {
 }
 
 // 大きな見出しの写真
-export const hero = (img, big, sub, cls = '') => `<div class="hero ${cls}"><img src="img/${img}" alt="" onerror="this.style.display='none'"><div class="scrim"></div><div class="tx"><div class="d disp">${big}</div><div class="s">${sub}</div></div></div>`;
+// どの画面からも1回で、その画面の使い方へ（右上の ?）
+const HELP_OF = { '': 'home', quick: 'quick', day: 'day', entry: 'entry', body: 'body', rom: 'rom', perf: 'perf', velo: 'perf', cal: 'cal', lab: 'lab', menus: 'menus', settings: 'settings' };
+const helpOf = () => HELP_OF[location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]];
+export const helpBtn = (id, cls = '') => id ? `<a class="iconbtn hbtn ${cls}" href="#/help/${id}" aria-label="この画面の使い方" data-help="${id}">?</a>` : '';
+export const hero = (img, big, sub, cls = '', help = helpOf()) => `<div class="hero ${cls}"><img src="img/${img}" alt="" onerror="this.style.display='none'"><div class="scrim"></div><div class="tx"><div class="d disp">${big}</div><div class="s">${sub}</div></div>${helpBtn(help, 'herohelp')}</div>`;
 // 画面上部のナビ
-export const nav = (en, jp, right = '', back = '') => `<header class="nav">${back ? `<a class="navback" href="${back}" aria-label="戻る">${icon('back')}</a>` : ''}<div class="navt"><h1 class="disp">${en}</h1><div class="jp">${jp}</div></div><div class="navr">${right}</div></header>`;
+export const nav = (en, jp, right = '', back = '', help = helpOf()) => `<header class="nav">${back ? `<a class="navback" href="${back}" aria-label="戻る">${icon('back')}</a>` : ''}<div class="navt"><h1 class="disp">${en}</h1><div class="jp">${jp}</div></div><div class="navr">${right}${right.includes('go-help') ? '' : helpBtn(help)}</div></header>`;
 
 // ダウンロード（iOS PWA でも動く形）。共有シートを閉じて取りやめたら false
 export async function download(name, text, mime) {

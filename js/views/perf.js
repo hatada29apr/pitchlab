@@ -1,4 +1,5 @@
 import { dayHref } from '../mode.js';
+import { gl } from '../glossary.js';
 import { S, put, del, uid } from '../db.js';
 import { isNum, mdc } from '../calc.js';
 import { esc, nav, num, toast, confirmSheet, hero, fmt, fmtSigned, jpDate, shortDate, today } from '../ui.js';
@@ -54,7 +55,7 @@ export function velo(root, params) {
   root.innerHTML = `${hero('hero_pitch.jpg', `${last ? fmt(last.avg) : '—'}<span class="u"> KM/H</span>`, `平均球速（${VELO_LABEL[mode]}）・ ${last ? jpDate(last.date) : '記録なし'}`, 'sm')}
   <div class="body">
     <div class="seg">${VELO_MODES.map(([k, l]) => `<a href="#/velo/${k}" class="${k === mode ? 'on' : ''}">${l}</a>`).join('')}</div>
-    <div class="kpis"><div><div class="cap">平均</div><div class="v disp num">${fmt(last?.avg)}</div></div><div><div class="cap">最高</div><div class="v disp num">${fmt(last?.max)}</div></div><div><div class="cap">誤差の目安</div><div class="v disp num">${m ? fmt(m.mdc95) : '—'}</div><div class="d n">${m ? `直近${m.n}回から` : '3回以上で表示'}</div></div></div>
+    <div class="kpis"><div><div class="cap">${gl('平均球速', '平均')}</div><div class="v disp num">${fmt(last?.avg)}</div></div><div><div class="cap">最高</div><div class="v disp num">${fmt(last?.max)}</div></div><div><div class="cap">${gl('誤差の目安')}</div><div class="v disp num">${m ? fmt(m.mdc95) : '—'}</div><div class="d n">${m ? `直近${m.n}回から` : '3回以上で表示'}</div></div></div>
     <div class="card"><div class="hd"><b>平均（主）と最高</b><em>${list.length} 回</em></div>
       ${list.length ? timeChart({ h: 150, labels: list.map(p => shortDate(p.date)), lines: [{ d: list.map(p => p.avg ?? null), c: 'var(--brand)', dots: 1, wd: 2.5, u: 'km/h（平均）' }, { d: list.map(p => p.max ?? null), c: 'var(--ink2)', dash: 1, dots: 1, u: 'km/h（最高）' }], band: m && last ? [last.avg - m.mdc95, last.avg + m.mdc95] : null, zero: false, unit: 'km/h' }) +
         '<div class="legend"><span><i style="--cc:var(--brand)"></i>平均</span><span><i style="--cc:var(--ink2)"></i>最高（点線）</span><span><i class="sq" style="--cc:var(--brand);opacity:.2"></i>直近の平均 ± 誤差の目安</span></div>' : '<p class="empty">まだ記録がありません</p>'}

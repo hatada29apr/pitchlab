@@ -1,4 +1,5 @@
 import { S, put, putMany, del, delWhere, uid, catById } from '../db.js';
+import { gl, glText } from '../glossary.js';
 import { esc, nav, icon, sheet, confirmSheet, toast, COLORS } from '../ui.js';
 import { TYPES, PARTS, SLOTS } from '../seed.js';
 import { catColor } from './common.js';
@@ -9,15 +10,19 @@ const rerender = () => window.dispatchEvent(new Event('pl:rerender'));
 export function view(root) {
   const render = () => {
     if (document.body.dataset.view !== 'menus') return; // シートや保存を待つ間に別の画面へ移った
-    root.innerHTML = `${nav('Menu', '大分類とメニュー', `<a class="iconbtn" href="#/help" aria-label="使い方ガイド" id="go-help">${icon('help')}</a><a class="iconbtn" href="#/settings" aria-label="設定" id="go-settings">${icon('gear')}</a>`)}
+    root.innerHTML = `${nav('Menu', '大分類とメニュー', `<a class="iconbtn" href="#/help/menus" aria-label="この画面の使い方" id="go-help">${icon('help')}</a><a class="iconbtn" href="#/settings" aria-label="設定" id="go-settings">${icon('gear')}</a>`)}
     <div class="body">
       <div class="modeline"><span class="cap">モード</span><div class="seg" id="mn-mode"><button data-mode="easy" class="${isEasy() ? 'on' : ''}">かんたん</button><button data-mode="pro" class="${isEasy() ? '' : 'on'}">プロ</button></div><a class="em" href="#/settings/easy">項目を選ぶ</a></div>
       <a class="card edge guidecard" href="#/help" id="mn-help"><span class="disp">GUIDE</span><b>使い方ガイド</b><span class="muted small">記録のしかたと、分析の読み方を画像で</span></a>
+      ${isEasy() ? `<div class="card" id="mn-custom"><div class="hd"><b>自分用に変える</b></div>
+        <a class="row link" href="#/settings/easy" id="mn-items"><span><b>かんたん記録に出す項目を選ぶ</b><br><span class="muted small">肩・肘の張り、睡眠、球速、体重などを足す／外す</span></span><span class="muted">›</span></a>
+        <a class="row link" href="#/settings"><span><b>設定とバックアップ</b><br><span class="muted small">身長・投球側・表示・記録の書き出し</span></span><span class="muted">›</span></a></div>
+      <p class="note">下は練習${gl('メニュー')}の一覧です。名前を押すと変えられます。「＋ メニューを追加」で増やせます。</p>` : ''}
       <div class="btnrow"><button class="btn2 ${editMode ? 'on' : ''}" id="mn-edit">${editMode ? '並べ替えを終える' : '並べ替え'}</button><button class="btn2" id="mn-addcat">＋ 大分類</button></div>
       ${S.cats.map((c, ci) => { const ms = S.menus.filter(m => m.catId === c.id);
         return `<div class="card ${c.hidden ? 'hid' : ''}" data-cat="${c.id}"><div class="hd"><button class="link cathd" data-ecat="${c.id}"><span class="bar4" style="--cc:${COLORS(c.slot)}"></span><b>${esc(c.name)}</b>${c.hidden ? '<span class="pill">非表示</span>' : ''}</button>
           <span>${editMode ? `<button class="iconbtn sm" data-cmove="${ci},-1" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-cmove="${ci},1" aria-label="下へ">${icon('down')}</button>` : `<span class="muted small">${ms.length}件</span>`}</span></div>
-          ${ms.map((m, mi) => `<div class="row ${m.hidden ? 'hid' : ''}"><button class="link grow" data-emenu="${m.id}">${esc(m.name)}<span class="pill">${TYPES[m.type].label}</span>${m.hidden ? '<span class="pill">非表示</span>' : ''}</button>${editMode ? `<button class="iconbtn sm" data-mmove="${m.id},-1" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-mmove="${m.id},1" aria-label="下へ">${icon('down')}</button>` : ''}</div>`).join('')}
+          ${ms.map((m, mi) => `<div class="row ${m.hidden ? 'hid' : ''}"><button class="link grow" data-emenu="${m.id}">${glText(m.name)}<span class="pill">${TYPES[m.type].label}</span>${m.hidden ? '<span class="pill">非表示</span>' : ''}</button>${editMode ? `<button class="iconbtn sm" data-mmove="${m.id},-1" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-mmove="${m.id},1" aria-label="下へ">${icon('down')}</button>` : ''}</div>`).join('')}
           <button class="link addm" data-addm="${c.id}">＋ メニューを追加</button></div>`; }).join('')}
     </div>`;
     root.querySelector('#mn-mode').onclick = async e => { const b = e.target.closest('[data-mode]'); if (!b) return; await setMode(b.dataset.mode); toast(b.dataset.mode === 'pro' ? 'プロモードにしました' : 'かんたんモードにしました'); render(); };
@@ -66,7 +71,7 @@ function editMenu(m, catId) {
   return sheet(`<h3 class="sh-t">${isNew ? 'メニューを追加' : 'メニューを編集'}</h3>
     <label class="fld"><span class="cap">名前</span><input class="inp" id="em-name" value="${esc(rec.name)}" placeholder="例：メディシンボール スロー"></label>
     <label class="fld"><span class="cap">大分類</span><select class="inp" id="em-cat">${S.cats.map(c => `<option value="${c.id}" ${c.id === rec.catId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-    <label class="fld"><span class="cap">記録型${used ? '（記録があるので変更できない）' : ''}</span><select class="inp" id="em-type" ${used ? 'disabled' : ''}>${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === rec.type ? 'selected' : ''}>${t.label}（${t.unit}）</option>`).join('')}</select></label>
+    <label class="fld"><span class="cap">${gl('記録型')}${used ? '（記録があるので変更できない）' : ''}</span><select class="inp" id="em-type" ${used ? 'disabled' : ''}>${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === rec.type ? 'selected' : ''}>${t.label}（${t.unit}）</option>`).join('')}</select></label><p class="note">迷ったら：筋トレ＝重量×回数、腕立てなど＝回数、ストレッチ＝時間、ラン＝距離、投球＝球数、プライオボール＝プライオ。<b>記録を付けた後は変えられません。</b></p>
     <div class="cap">主に使う部位</div><div class="chipsel" id="em-parts">${PARTS.map(([k, l]) => `<button class="vchip ${rec.parts.includes(k) ? 'x' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
     <label class="tgl"><input type="checkbox" id="em-hid" ${rec.hidden ? 'checked' : ''}><span>非表示にする（記録と集計は残る）</span></label>
     <div class="btnrow"><button class="btn2" data-close>やめる</button><button class="btn" id="em-ok">保存</button></div>

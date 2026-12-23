@@ -1,5 +1,6 @@
 import { dayHref } from '../mode.js';
-import { S, dayOf, menuById } from '../db.js';
+import { gl } from '../glossary.js';
+import { S, KV, setKV, dayOf, menuById } from '../db.js';
 import { pad, isNum } from '../calc.js';
 import { esc, nav, today, icon, enDate, jpDate } from '../ui.js';
 import { seqColor } from '../charts.js';
@@ -30,12 +31,13 @@ export function view(root, params) {
     <div class="monthnav"><a href="#/cal/${prev}" class="iconbtn" aria-label="前の月">${icon('back')}</a><span class="cap">${y} / ${pad(m)}</span><a href="#/cal/${next}" class="iconbtn" aria-label="次の月">${icon('next')}</a></div>
     <div class="chips">${S.cats.filter(c => !c.hidden).map(c => `<span class="chip" style="--cc:${catColor(c.id)}">${esc(c.name)}</span>`).join('')}</div>
     <div class="cal" id="cal">${cells}</div>
-    <p class="note">四角＝実施した大分類 ・ 上端の色帯＝疲労や張りが5以上（濃いほど強い）・ 休み＝休養日 ・ 記録＝体の状態などだけ付けた日 ・ 何も無い日＝未入力。日を押すと中身が見られます</p>
+    <p class="note">四角＝実施した${gl('大分類')} ・ 上端の色帯＝${gl('疲労')}や${gl('張り')}が5以上（濃いほど強い）・ 休み＝休養日 ・ 記録＝体の状態などだけ付けた日 ・ 何も無い日＝未入力。日を押すと中身が見られます</p>
   </div>`;
   root.querySelector('#cal').addEventListener('click', e => { const b = e.target.closest('[data-date]'); if (b) openDay(root, b.dataset.date); });
 }
 
 function openDay(root, ds) {
+  if (!KV.tour?.cal) setKV('tour', { ...(KV.tour || {}), cal: true }); // はじめの3ステップ
   root.querySelector('.daysheet')?.remove();
   const ents = S.entries.filter(e => e.date === ds), day = dayOf(ds), perf = S.perf.filter(p => p.date === ds && p.kind === 'velo'), b = bodyOn(ds), { md, wd } = enDate(ds);
   const el = document.createElement('div'); el.className = 'daysheet';
