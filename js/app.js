@@ -12,11 +12,12 @@ import * as perf from './views/perf.js';
 import * as lab from './views/lab.js';
 import * as menus from './views/menus.js';
 import * as settings from './views/settings.js';
+import * as help from './views/help.js';
 
 const ROUTES = {
   '': [home.view, 'home'], cal: [calendar.view, 'cal'], day: [day.view, 'day'], entry: [entry.view, 'day'],
   body: [body.view, 'day'], rom: [rom.view, 'day'], perf: [perf.edit, 'day'], velo: [perf.velo, 'home'],
-  lab: [lab.view, 'lab'], menus: [menus.view, 'menus'], settings: [settings.view, 'menus'],
+  lab: [lab.view, 'lab'], menus: [menus.view, 'menus'], settings: [settings.view, 'menus'], help: [help.view, 'menus'],
 };
 const TABS = [['home', '#/', 'home', 'ホーム'], ['cal', '#/cal', 'cal', 'カレンダー'], ['day', null, 'plus', '今日'], ['lab', '#/lab', 'lab', '分析'], ['menus', '#/menus', 'menu', 'メニュー']];
 
@@ -75,6 +76,6 @@ async function main() {
   window.addEventListener('pl:rerender', route);
   document.documentElement.dataset.version = VERSION;
   route(); registerSW();
-  if (!KV.welcomed) { await setKV('welcomed', true); toast('ようこそ。設定でお試しデータを入れると分析を試せます'); }
+  if (!KV.welcomed) { await setKV('welcomed', true); toast('ようこそ。使い方は「メニュー」の ? から見られます'); }
 }
 main();

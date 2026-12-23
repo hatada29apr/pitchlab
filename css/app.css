@@ -260,3 +260,48 @@ svg.ch text.hv{font-size:10px;font-weight:700}
 
 @media (min-width:700px){.hero{height:300px}.hero.sm{height:200px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- 使い方ガイド：1行の説明 → 画像（番号つき）→ 番号ごとの短い文 → コツ ---------- */
+.guidecard{display:flex;flex-direction:column;gap:1px;margin-bottom:10px}
+.guidecard .disp{font-size:12px;letter-spacing:.16em;color:var(--brand)}
+.guidecard b{font-size:16px}
+.labhelp{text-align:right;margin:-2px 0 6px}
+.help .hlead{font-size:13px;color:var(--ink2);margin:2px 0 10px}
+.hdot{display:inline-block;background:var(--brand);color:#0b0b0b;border-radius:10px;padding:0 7px;font-size:12px}
+.htoc{margin-bottom:6px}
+.htg{margin-bottom:10px}
+.htg>.cap{display:flex;gap:8px;align-items:baseline;margin-bottom:5px;color:var(--ink)}
+.htg>.cap span{color:var(--ink3);text-transform:none;letter-spacing:0;font-family:system-ui,sans-serif;font-weight:500}
+.htiles{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.htile{display:flex;align-items:center;gap:8px;text-align:left;background:var(--surf);border:1px solid var(--ring);padding:9px 10px;font-size:12.5px;font-weight:700;line-height:1.35;min-height:46px}
+.htile .disp{flex:none;width:26px;font-size:20px;color:var(--brand);text-align:center}
+.htile.rc{border-color:var(--brand)}
+.hgrp{font-family:"DIN Condensed","Bahnschrift",system-ui,sans-serif;font-stretch:condensed;font-size:13px;letter-spacing:.16em;color:var(--ink2);border-bottom:3px solid var(--ink);padding-bottom:4px;margin:22px 0 8px}
+.hsec{scroll-margin-top:70px}
+.hsec h3{display:flex;align-items:baseline;gap:8px;font-size:17px;font-weight:800;margin:2px 0 2px}
+.hsec h3 .disp{font-size:28px;line-height:1;color:var(--brand);min-width:24px}
+.hsec .lead{font-size:13.5px;margin:2px 0 10px;color:var(--ink)}
+.hstep{margin:10px 0 12px}
+.hf{margin:0 0 8px}
+.hf img{display:block;width:100%;max-width:390px;height:auto;margin:0 auto;border:1px solid var(--ring);background:#000}
+.hnum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.hnum li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.6}
+.hnum i{flex:none;width:22px;height:22px;margin-top:1px;border-radius:50%;background:var(--brand);color:#0b0b0b;font:normal 800 12px/22px system-ui,sans-serif;text-align:center}
+.hnotes{margin:8px 0 4px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.hnotes li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.hnotes li::before{content:"・";position:absolute;left:0}
+.htip{font-size:12.5px;line-height:1.7;border-left:3px solid var(--brand);background:var(--surf2);padding:6px 10px;margin:8px 0 4px}
+.htop{display:block;margin:8px 0 0 auto;font-size:12px;color:var(--ink3)}
+.hrec{border-top:1px solid var(--grid);padding:12px 0 6px}
+.hrec:first-of-type{border-top:0}
+.hq{font-size:15px;font-weight:800;margin-bottom:6px}
+.hq::before{content:"Q ";color:var(--brand);font-family:"DIN Condensed","Bahnschrift",system-ui,sans-serif}
+.hrt{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:6px}
+.hrt th{width:44px;text-align:left;color:var(--ink3);font-weight:700;padding:3px 0;vertical-align:top}
+.hrt td{padding:3px 0}
+.hrec .btn2{margin-top:6px}
+.hcau{margin:6px 0 0}
+.hcau dt{font-weight:800;font-size:13.5px;margin-top:10px}
+.hcau dt::before{content:"";display:inline-block;width:4px;height:13px;background:var(--brand);margin-right:7px;vertical-align:-1px}
+.hcau dd{margin:2px 0 0 11px;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+@media (min-width:700px){.htiles{grid-template-columns:1fr 1fr 1fr}}

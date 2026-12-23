@@ -8,8 +8,9 @@ const rerender = () => window.dispatchEvent(new Event('pl:rerender'));
 export function view(root) {
   const render = () => {
     if (document.body.dataset.view !== 'menus') return; // シートや保存を待つ間に別の画面へ移った
-    root.innerHTML = `${nav('Menu', '大分類とメニュー', `<a class="iconbtn" href="#/settings" aria-label="設定" id="go-settings">${icon('gear')}</a>`)}
+    root.innerHTML = `${nav('Menu', '大分類とメニュー', `<a class="iconbtn" href="#/help" aria-label="使い方ガイド" id="go-help">${icon('help')}</a><a class="iconbtn" href="#/settings" aria-label="設定" id="go-settings">${icon('gear')}</a>`)}
     <div class="body">
+      <a class="card edge guidecard" href="#/help" id="mn-help"><span class="disp">GUIDE</span><b>使い方ガイド</b><span class="muted small">記録のしかたと、分析の読み方を画像で</span></a>
       <div class="btnrow"><button class="btn2 ${editMode ? 'on' : ''}" id="mn-edit">${editMode ? '並べ替えを終える' : '並べ替え'}</button><button class="btn2" id="mn-addcat">＋ 大分類</button></div>
       ${S.cats.map((c, ci) => { const ms = S.menus.filter(m => m.catId === c.id);
         return `<div class="card ${c.hidden ? 'hid' : ''}" data-cat="${c.id}"><div class="hd"><button class="link cathd" data-ecat="${c.id}"><span class="bar4" style="--cc:${COLORS(c.slot)}"></span><b>${esc(c.name)}</b>${c.hidden ? '<span class="pill">非表示</span>' : ''}</button>

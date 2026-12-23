@@ -176,6 +176,7 @@ export function view(root, params, query) {
     root.innerHTML = `${hero('hero_plyo.jpg', 'Analysis <b>Lab</b>', '負荷・反応・成果から変数を選び、手法を切り替えて分析する', 'sm')}
     <div class="body">
       ${empty ? '<div class="card edge"><b>まだ分析できるデータがありません</b><p class="note">記録が溜まると、ここに変数が並びます。先に試したい場合は、設定の「お試しデータ」を入れてください。</p><a class="btn2" href="#/settings">設定へ</a></div>' : `
+      <div class="labhelp"><a class="em" href="#/help/lab" id="lab-help">分析の使い方 ・ 目的別レシピ →</a></div>
       <div class="seg wrap" id="lab-m">${METHODS.map(([k, l]) => `<button data-m="${k}" class="${cfg.method === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       ${cfg.method === 'pivot' ? pivotControls() : ''}
       <div class="opt" id="lab-opt">
