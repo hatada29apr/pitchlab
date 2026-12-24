@@ -18,10 +18,10 @@ export function latestVelo(mode) {
   return { last, ref, delta: ref ? last.avg - ref.avg : null, weeks: ref ? Math.round(daysBetween(ref.date, last.date) / 7) : null };
 }
 
-// いつもとの差を言葉で（z の大きさ。良い悪いの判定はしない）
-// 負荷の「いつもとの比」を言葉で（危険・安全の判定はしない）
-const loadWord = a => a < 0.8 ? 'いつもより少なめ' : a <= 1.3 ? 'いつもくらい' : a <= 1.5 ? 'いつもより多め' : 'いつもよりかなり多め';
-const zWord = z => { const a = Math.abs(z), d = z > 0 ? '高め' : '低め'; return a < 1 ? 'いつもどおり' : a < 2 ? d : `かなり${d}`; };
+// z スコアを言葉で（z の大きさ。良い悪いの判定はしない）
+// ACWR を言葉で（記述のみ。危険・安全の判定はしない）
+const loadWord = a => a < 0.8 ? '平常より低い' : a <= 1.3 ? '平常域' : a <= 1.5 ? '平常より高い' : '平常よりかなり高い';
+const zWord = z => { const a = Math.abs(z), d = z > 0 ? '高め' : '低め'; return a < 1 ? '平常域' : a < 2 ? d : `かなり${d}`; };
 // バックアップの声かけ：自分の記録が 7 日分以上あり、最後の書き出しから 30 日以上（一度も無い場合を含む）
 function backupDue() {
   const days = new Set([...S.days, ...S.body, ...S.entries, ...S.perf, ...S.rom].filter(r => !r.demo).map(r => r.date)).size;
@@ -63,14 +63,14 @@ export function view(root) {
     ${bk ? `<div class="card edge" id="h-backup"><b>${bk}</b><p class="note">記録はこの iPhone の中にだけあります。機種変更・アプリの削除に備えて、ファイルに書き出しておきましょう。</p><a class="btn2" href="#/settings/backup">バックアップする</a></div>` : ''}
     <div class="kpis">
       <a href="#/velo" id="k-velo"><div class="cap">${gl('平均球速', '球速（平均）')}</div><div class="v disp num">${v ? fmt(v.last.avg) : '—'}<small>km/h</small></div><div class="d ${v && isNum(v.delta) && v.delta < 0 ? 'n' : ''} num">${v ? (isNum(v.delta) ? `${v.weeks}週前比 ${fmtSigned(v.delta)}` : esc(VELO_LABEL[v.last.mode]) + ' ・ ' + shortDate(v.last.date)) : '記録なし'}</div></a>
-      <a href="#/lab" id="k-load"><div class="cap">7日の${gl('負荷')}</div><div class="v disp num">${sv && L7.length ? Math.round(sum7).toLocaleString() : '—'}</div><div class="d n num">${!L7.length ? (sv ? 'この7日は記録なし' : '記録なし') : isNum(acw) ? (easy ? `${loadWord(acw)}（${gl('4週ペース', `${acw.toFixed(1)}倍`)}）` : `AU ・ ACWR ${acw.toFixed(2)}`) : (easy ? '時間×きつさ' : 'AU')}</div></a>
-      <a href="${dayHref(t)}" id="k-z"><div class="cap">${gl('いつもとの差')}</div>${easy ? `<div class="v w">${z ? zw : '—'}</div>` : `<div class="v disp num">${z ? fmtSigned(z.z) : '—'}<small>${z ? 'SD' : ''}</small></div>`}<div class="d n">${z ? esc(z.label) : body ? '比べる記録が足りません' : '今日の入力待ち'}</div></a>
+      <a href="#/lab" id="k-load"><div class="cap">7日の${gl('sRPE')}</div><div class="v disp num">${sv && L7.length ? Math.round(sum7).toLocaleString() : '—'}</div><div class="d n num">${!L7.length ? (sv ? 'この7日は記録なし' : '記録なし') : isNum(acw) ? (easy ? `${loadWord(acw)}（${gl('ACWR')} ${acw.toFixed(2)}）` : `AU ・ ACWR ${acw.toFixed(2)}`) : (easy ? '時間×RPE' : 'AU')}</div></a>
+      <a href="${dayHref(t)}" id="k-z"><div class="cap">${gl('zスコア')}</div>${easy ? `<div class="v w">${z ? zw : '—'}</div>` : `<div class="v disp num">${z ? fmtSigned(z.z) : '—'}<small>${z ? 'SD' : ''}</small></div>`}<div class="d n">${z ? esc(z.label) : body ? '比べる記録が足りません' : '今日の入力待ち'}</div></a>
     </div>
     <div class="card"><div class="hd"><b>体の状態</b><a class="em" href="${easy ? dayHref(t) : `#/body/${t}/${body?.timing || 'post'}`}">${body ? (body.timing === 'am' ? '朝' : '練習後') + ' ・ 編集' : '入力する'}</a></div>
       ${body ? bodyTable(body.parts, { two: true }) : '<p class="empty">今日はまだ入力がありません</p>'}
-      ${z ? `<div class="note">${easy ? `${esc(z.label)} ${z.x} は、${zw === 'いつもどおり' ? 'いつもどおり' : `いつもより${zw}`}（直前28日・${z.n}件と比べて）` : `${esc(z.label)} ${z.x} は、直前28日（${z.n}件）の平均から ${fmtSigned(z.z)} SD`}</div>` : ''}</div>
-    <div class="card"><div class="hd"><b>${gl('負荷')} 28日</b><em>${easy ? '時間×きつさ' : 'sRPE'}</em></div>
-      ${sv ? timeChart({ h: 110, labels: d28.map(shortDate), bars: L, lines: [{ d: d28.map(d => (idx.has(d) && e7[idx.get(d)].warm ? e7[idx.get(d)].v : null)), c: 'var(--brand)' }, { d: d28.map(d => (idx.has(d) && e28[idx.get(d)].warm ? e28[idx.get(d)].v : null)), c: 'var(--ink2)', dash: 1 }], unit: 'AU', dec: 0 }) + `<div class="legend"><span><i class="sq" style="--cc:var(--c1)"></i>日</span><span><i style="--cc:var(--brand)"></i>${gl('7日平均')}</span><span><i style="--cc:var(--ink2)"></i>${gl('28日平均')}（点線）</span></div>` : '<p class="empty">練習時間ときつさを入れると、ここに負荷が出ます</p>'}
+      ${z ? `<div class="note">${easy ? `${esc(z.label)} ${z.x} は${zw}（直前28日・${gl('n')} = ${z.n}と比べた${gl('zスコア')}）` : `${esc(z.label)} ${z.x} は、直前28日（${z.n}件）の平均から ${fmtSigned(z.z)} SD`}</div>` : ''}</div>
+    <div class="card"><div class="hd"><b>${gl('sRPE')} 28日</b><em>${easy ? '時間×RPE（AU）' : 'sRPE'}</em></div>
+      ${sv ? timeChart({ h: 110, labels: d28.map(shortDate), bars: L, lines: [{ d: d28.map(d => (idx.has(d) && e7[idx.get(d)].warm ? e7[idx.get(d)].v : null)), c: 'var(--brand)' }, { d: d28.map(d => (idx.has(d) && e28[idx.get(d)].warm ? e28[idx.get(d)].v : null)), c: 'var(--ink2)', dash: 1 }], unit: 'AU', dec: 0 }) + `<div class="legend"><span><i class="sq" style="--cc:var(--c1)"></i>日</span><span><i style="--cc:var(--brand)"></i>${gl('急性負荷', '急性負荷（7日平均）')}</span><span><i style="--cc:var(--ink2)"></i>${gl('慢性負荷', '慢性負荷（28日平均）')}（点線）</span></div>` : '<p class="empty">練習時間と RPE を入れると、ここに sRPE が出ます</p>'}
     </div>
     ${pins.map(p => `<div class="card pin"><div class="hd"><b>${icon('pin', 'sm')} ${esc(p.name)}</b><a class="em" href="#/lab?v=${encodeURIComponent(p.id)}">開く</a></div>${renderCompact(p.cfg)}</div>`).join('')}
     <div class="btnrow"><a class="btn" href="${dayHref(t)}" id="go-today">今日を記録</a>${easy ? '' : `<a class="btn2" href="#/body/${t}/post">体の状態</a>`}</div>

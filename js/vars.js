@@ -104,11 +104,11 @@ export function buildVars(data, opt = {}) {
     }
     if (m.type === 'dist' && isNum(st.km)) addTo(km, e.date, st.km);
   }
-  V('L:srpe', '日の負荷（sRPE）', 'L', 'AU', 'sum', '負荷', sr);
+  V('L:srpe', 'sRPE（セッション負荷）', 'L', 'AU', 'sum', '負荷', sr);
   V('L:min', '練習時間', 'L', '分', 'sum', '負荷', mins);
   V('L:pitch', '球数', 'L', '球', 'sum', '投球', pit);
   V('L:plyoC', 'プライオ 球数', 'L', '球', 'sum', '投球', plyC);
-  V('L:plyoL', 'プライオ 負荷（kg×球）', 'L', 'kg×球', 'sum', '投球', plyL);
+  V('L:plyoL', 'プライオ 負荷量（kg×球）', 'L', 'kg×球', 'sum', '投球', plyL);
   V('L:vol', '筋トレ量', 'L', 'kg', 'sum', '筋トレ', vol);
   V('L:km', '有酸素 距離', 'L', 'km', 'sum', '有酸素', km);
   for (const c of cats) V(`L:cat:${c.id}`, `実施数：${c.name}`, 'L', '件', 'sum', '大分類', catCount.get(c.id));
@@ -116,11 +116,11 @@ export function buildVars(data, opt = {}) {
   const smooth = (src, key, label, unit) => {
     const ser = dates.map(d => (src.has(d) ? src.get(d) : null));
     const e7 = ewma(ser, 7), e28 = ewma(ser, 28), ac = acwrEwma(ser);
-    V(`${key}:e7`, `${label} 7日平均（EWMA）`, 'L', unit, 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, e7[i].warm ? e7[i].v : null])));
-    V(`${key}:e28`, `${label} 28日平均（EWMA）`, 'L', unit, 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, e28[i].warm ? e28[i].v : null])));
-    V(`${key}:acwr`, `${label} 急増度（ACWR）`, 'L', '比', 'mean', '負荷の蓄積', new Map(dates.map((d, i) => [d, ac[i]])));
+    V(`${key}:e7`, `${label} 急性負荷（7日平均）`, 'L', unit, 'mean', '急性・慢性負荷', new Map(dates.map((d, i) => [d, e7[i].warm ? e7[i].v : null])));
+    V(`${key}:e28`, `${label} 慢性負荷（28日平均）`, 'L', unit, 'mean', '急性・慢性負荷', new Map(dates.map((d, i) => [d, e28[i].warm ? e28[i].v : null])));
+    V(`${key}:acwr`, `${label} ACWR（急性:慢性負荷比）`, 'L', '比', 'mean', '急性・慢性負荷', new Map(dates.map((d, i) => [d, ac[i]])));
   };
-  smooth(sr, 'L:srpe', '負荷', 'AU'); smooth(pit, 'L:pitch', '球数', '球');
+  smooth(sr, 'L:srpe', 'sRPE', 'AU'); smooth(pit, 'L:pitch', '球数', '球');
 
   // ---- 反応
   for (const [tm] of TIMINGS) for (const [p] of PARTS) for (const [it] of ITEMS) {

@@ -390,3 +390,9 @@ button.link.grow{min-height:44px}
 .mspool .vchip{min-height:44px;font-size:14px}
 .msblock.off{opacity:.55}
 .msblock .hd .link{min-height:44px;padding:0 6px;color:var(--brandTx);font-weight:700}
+
+/* 選んでいる行（重さのボタン・±2.5 が効く行） */
+.sets tr.sel td{background:var(--brandSoft,rgba(232,72,20,.10))}
+.sets tr.sel td.sn{color:var(--brandTx)}
+.chipsel.pw{display:flex;flex-wrap:wrap;gap:6px}
+.chipsel.pw .vchip{min-height:44px;min-width:64px;font-size:14px}

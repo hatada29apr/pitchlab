@@ -46,7 +46,7 @@ function openDay(root, ds) {
     ${ents.slice(0, 5).map(e => { const mm = menuById(e.menuId); return `<div class="row"><span><span class="bar4" style="--cc:${catColor(mm?.catId)}"></span>${esc(mm?.name || '—')}</span><span class="num muted">${esc(entryStats(e, mm).text)}</span></div>`; }).join('')}
     ${ents.length > 5 ? `<div class="row muted">ほか ${ents.length - 5} 件</div>` : ''}
     ${perf.map(p => `<div class="row"><span>球速</span><span class="num muted">平均 ${p.avg ?? '—'} ・ 最高 ${p.max ?? '—'}</span></div>`).join('')}
-    ${day && isNum(day.min) && isNum(day.rpe) ? `<div class="row"><span>負荷</span><span class="num muted">${day.min}分 × きつさ ${day.rpe} ＝ ${day.min * day.rpe}</span></div>` : ''}
+    ${day && isNum(day.min) && isNum(day.rpe) ? `<div class="row"><span>${gl('sRPE')}</span><span class="num muted">${day.min}分 × RPE ${day.rpe} ＝ ${day.min * day.rpe} AU</span></div>` : ''}
     ${(() => { const v = b ? Object.entries(b.parts || {}).flatMap(([p, o]) => Object.entries(o || {}).filter(([, x]) => isNum(x)).map(([it, x]) => [`${PART_LABEL[p] || p}の${ITEM_LABEL[it] || it}`, x])).sort((a, c) => c[1] - a[1]).slice(0, 3) : []; return v.length ? `<div class="row"><span>体の状態</span><span class="num muted">${v.map(([l, x]) => `${esc(l)} ${x}`).join(' ・ ')}</span></div>` : ''; })()}
     ${!ents.length && !day && !b && !perf.length ? `<p class="empty">${jpDate(ds)} は未入力です</p>` : ''}
     <button class="sheet-x" aria-label="閉じる">${icon('x')}</button>`;

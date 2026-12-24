@@ -1,4 +1,5 @@
 import { isEasy } from '../mode.js';
+import { gl } from '../glossary.js';
 import { S, put, del, dayOf, menuById, catById } from '../db.js';
 import { addDays, isNum } from '../calc.js';
 import { esc, nav, num, icon, enDate, jpDate, sheet, fmt, toast } from '../ui.js';
@@ -23,21 +24,21 @@ export function view(root, params) {
       <div class="hd"><b>練習</b><label class="tgl"><input type="checkbox" id="d-rest" ${day.rest ? 'checked' : ''}><span>休養日</span></label></div>
       <div class="grid3 ${day.rest ? 'dim' : ''}" id="d-train">
         <label class="fld"><span class="cap">練習時間（分）</span><input class="inp num" id="d-min" inputmode="decimal" value="${v('min')}" placeholder="分"></label>
-        <label class="fld"><span class="cap">きつさ 0〜10</span><input class="inp num" id="d-rpe" inputmode="decimal" value="${v('rpe')}" placeholder="きつさ"></label>
-        <div class="fld"><span class="cap">負荷（時間×きつさ）</span><div class="calc disp num" id="d-srpe">${srpeText(day)}</div></div>
+        <label class="fld"><span class="cap">${gl('RPE', 'RPE（主観的運動強度）')} 0〜10</span><input class="inp num" id="d-rpe" inputmode="decimal" value="${v('rpe')}" placeholder="RPE"></label>
+        <div class="fld"><span class="cap">${gl('sRPE', 'sRPE（セッション負荷）')}＝時間×RPE</span><div class="calc disp num" id="d-srpe">${srpeText(day)}</div></div>
       </div>
       <div class="grid3">
         <label class="fld"><span class="cap">睡眠（時間）</span><input class="inp num" id="d-sleepH" inputmode="decimal" value="${v('sleepH')}" placeholder="時間"></label>
         <label class="fld"><span class="cap">睡眠の質 1〜5</span><input class="inp num" id="d-sleepQ" inputmode="numeric" value="${v('sleepQ')}" placeholder="1〜5"></label>
         <div class="fld"><span class="cap">保存</span><div class="saved" id="d-saved">自動</div></div>
       </div>
-      <p class="note">きつさ（RPE）は練習全体をふり返って付ける（0＝安静、3＝ふつう、5＝きつい、7＝とてもきつい、10＝限界）。練習が終わって 30 分ほど後が目安。負荷（sRPE）＝練習時間×きつさ</p>
+      <p class="note">RPE（CR-10）は練習全体を振り返って付ける（0＝安静、3＝ふつう、5＝きつい、7＝とてもきつい、10＝限界）。練習が終わって 30 分ほど後が目安。sRPE（セッション負荷）＝練習時間×RPE（単位 AU）</p>
     </div>
 
     <div class="card"><div class="hd"><b>トレーニング</b><span class="muted small">${ents.length} 件</span></div>
       <div id="d-ents">${ents.map(e => { const m = menuById(e.menuId), st = entryStats(e, m, bw); return `<a class="row link" href="#/entry/${e.id}" data-entry="${e.id}"><span><span class="bar4" style="--cc:${catColor(m?.catId)}"></span>${esc(m?.name || '（削除されたメニュー）')}</span><span class="num muted">${esc(st.text)}${isNum(st.e1rm) ? ` ・ 推定MAX ${fmt(st.e1rm)}` : ''}</span></a>`; }).join('') || '<p class="empty">まだありません</p>'}</div>
-      ${setChips(ds)}
-      <button class="btn mt" id="d-add">＋ メニューを追加</button>
+      ${day.rest ? '<p class="note" id="d-restnote">休養日はメニューを記録しません。記録するときは、上の「休養日」を外してください。</p>' : `${setChips(ds)}
+      <button class="btn mt" id="d-add">＋ メニューを追加</button>`}
     </div>
 
     <div class="card"><div class="hd"><b>体の状態</b></div>
@@ -73,8 +74,12 @@ export function view(root, params) {
     const s = root.querySelector('#d-saved'); s.textContent = '保存済み'; s.classList.add('ok');
   };
   for (const f of fields) root.querySelector('#d-' + f).addEventListener('change', save);
-  root.querySelector('#d-rest').addEventListener('change', save);
-  root.querySelector('#d-add').onclick = () => pickMenu(ds);
+  root.querySelector('#d-rest').addEventListener('change', async ev => {
+    const n = S.entries.filter(x => x.date === ds).length;
+    if (ev.target.checked && n) { ev.target.checked = false; toast(`この日はメニューの記録が ${n} 件あります。休養日にするなら、先にメニューの記録を消してください`); return; }
+    await save(); window.dispatchEvent(new Event('pl:rerender')); // メニューを足す入口を出し入れする
+  });
+  root.querySelector('#d-add')?.addEventListener('click', () => pickMenu(ds));
   bindSetChips(root, () => window.dispatchEvent(new Event('pl:rerender')));
 }
 

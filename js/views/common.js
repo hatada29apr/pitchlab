@@ -1,9 +1,15 @@
 // 画面をまたいで使う部品
 import { S, catById, menuById } from '../db.js';
-import { PARTS, ITEMS, PART_LABEL, ITEM_LABEL } from '../seed.js';
+import { PARTS, ITEMS, PART_LABEL, ITEM_LABEL, PLYO_WEIGHTS } from '../seed.js';
 import { isNum, zscore, addDays } from '../calc.js';
 import { seqColor, seqInk } from '../charts.js';
 import { esc, COLORS } from '../ui.js';
+
+// プライオボールの重さの候補：決まった重さ＋これまでに記録した重さ（自分のボールも1タップで選べる）
+export const plyoWeights = () => [...new Set([...PLYO_WEIGHTS, ...S.entries.flatMap(e => (e.data?.sets || []).map(s => s.g)).filter(g => isNum(g) && g > 0)])].sort((a, b) => a - b);
+export const gLabel = g => (g >= 1000 ? `${g / 1000}kg` : `${g}g`);
+// 重さのボタン。sel＝いま選んでいる行の重さ
+export const plyoChips = (sel, attr = '') => `<p class="note">色の付いた行に入ります。行を押すと切り替わります</p><div class="chipsel pw" ${attr}>${plyoWeights().map(g => `<button class="vchip ${g === sel ? 'x' : ''}" data-g="${g}">${gLabel(g)}</button>`).join('')}</div>`;
 
 // 6部位×3項目の表。two=true で2列（ホーム用）
 export function bodyTable(parts = {}, { sel = null, two = false } = {}) {

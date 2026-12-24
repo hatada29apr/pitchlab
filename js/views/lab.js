@@ -16,11 +16,11 @@ const UNITS = [['day', '日'], ['week', '週'], ['month', '月']];
 const RANGES = [['12w', '12週'], ['26w', '26週'], ['52w', '52週'], ['2y', '2年'], ['all', '全期間']];
 const LAGS = { day: [0, 1, 2, 3, 7], week: [0, 1, 2, 3, 4], month: [0, 1, 2, 3] };
 const UL = { day: '日', week: '週', month: 'か月' };
-// かんたん表示：英字の略語を外した短い名前と、結果を1〜2文で言う「ひとこと」
-let SHORT = false, SUM = null, FOCUS = null; // FOCUS：ひとことで答える候補（質問に合わせる）
-const L = l => (SHORT ? l.replace(/（[A-Za-z0-9² ]+）/g, '') : l);
-const strength = a => (a < 0.2 ? 'ほとんど関係なし' : a < 0.4 ? '弱い関係' : a < 0.6 ? '中くらいの関係' : '強い関係');
-const few = (n, u) => (n < 10 ? ` まだデータが少ない（${n}${u}分）ので、参考程度に見てください。` : '');
+// かんたん表示：結果を1〜2文で言う「要約」（専門用語は用語辞典の点線で説明する）
+let SHORT = false, SUM = null, FOCUS = null; // FOCUS：要約で答える候補（質問に合わせる）
+const L = l => l;
+const strength = a => (a < 0.2 ? 'ほぼ無相関' : a < 0.4 ? '弱い相関' : a < 0.6 ? '中程度の相関' : '強い相関');
+const few = (n, u) => (n < 10 ? ` n が小さい（n = ${n}）ので、参考程度に見てください。` : '');
 const PIV_VALS = [['count', '実施数', '件'], ['sets', 'セット数', 'セット'], ['vol', '筋トレ量', 'kg'], ['pitch', '球数', '球'], ['plyoC', 'プライオ球数', '球'], ['plyoL', 'プライオ負荷', 'kg×球'], ['km', '距離', 'km'], ['sec', '時間', '秒'], ['reps', '回数', '回']];
 export const defaultCfg = () => ({ y: [], x: [], c: [], unit: 'week', lag: 0, range: '52w', detrend: false, method: 'corr', ctype: 'pearson', ridge: 'auto', role: 'x', sel: null, piv: { rows: 'cat', cols: 'week', val: 'count', drill: [] } });
 
@@ -70,12 +70,12 @@ function result0(cfg, { compact = false } = {}) {
     if (!compact && cfg.y.length === 1) {
       const cand = vs.slice(1, k).map((v, j) => ({ key: v.key, label: L(v.label), ...cells[0][j + 1] })).filter(c => isNum(c.r) && c.n >= 5 && (!FOCUS || FOCUS.includes(c.key))), y = L(vs[0].label), u = UL[cfg.unit];
       const best = cand.sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0], pre = C.length ? `${vs.slice(k).map(v => L(v.label)).join('・')}の影響を除いても、` : '';
-      if (best) SUM = Math.abs(best.r) < 0.2 ? `${pre}「${y}」と、はっきり一緒に動いているものは見つかりませんでした。${few(best.n, u)}`
-        : `${pre}「${y}」といちばん一緒に動いていたのは「${best.label}」（${strength(Math.abs(best.r))}）。「${best.label}」が多い${u}ほど、「${y}」は${best.r > 0 ? '多め' : '少なめ'}でした。${few(best.n, u)}`;
+      if (best) SUM = Math.abs(best.r) < 0.2 ? `${pre}「${y}」と、相関（|r| 0.2 以上）が見られるものはありませんでした。${few(best.n, u)}`
+        : `${pre}「${y}」と相関がいちばん強かったのは「${best.label}」（r = ${fmt(best.r, 2)}、${strength(Math.abs(best.r))}）。「${best.label}」が高い${u}ほど、「${y}」は${best.r > 0 ? '高い' : '低い'}傾向でした（因果関係ではありません）。${few(best.n, u)}`;
     }
-    let out = `${heatmap(vs.slice(0, k).map(v => L(v.label)), cells)}<div class="legend sp"><span>青＝逆に動く</span><span>灰＝はっきりした直線の関係なし</span><span>赤＝一緒に動く</span></div>`;
+    let out = `${heatmap(vs.slice(0, k).map(v => L(v.label)), cells)}<div class="legend sp"><span>青＝負の相関</span><span>灰＝直線的な関係なし</span><span>赤＝正の相関</span></div>`;
     if (compact) return out;
-    if (SHORT) { out += `<p class="note">${UL[cfg.unit]}ごとにまとめて計算 ・ ${gl('データの数')} ${nmin}${UL[cfg.unit]}分。マスを押すと、${UL[cfg.unit]}ごとの点が出ます。</p>`; if (nmin < 10) out += `<div class="warn">まだ ${nmin}${UL[cfg.unit]}分しかありません。たまたまの結果が大きく出やすいので、参考程度に。</div>`; }
+    if (SHORT) { out += `<p class="note">${UL[cfg.unit]}ごとにまとめて計算 ・ ${gl('n', 'n（標本数）')} = ${nmin}${UL[cfg.unit]}分。マスを押すと、${UL[cfg.unit]}ごとの散布図が出ます。</p>`; if (nmin < 10) out += `<div class="warn">n = ${nmin}${UL[cfg.unit]}分と少ないため、偶然で r が大きく出やすい。参考程度に。</div>`; }
     else out += `<p class="note">${cfg.ctype === 'spearman' ? 'Spearman（順位）' : 'Pearson'}${C.length ? ` ・ 偏相関（制御：${vs.slice(k).map(v => esc(v.label)).join('、')}）` : ''} ・ ${cond(cfg)} ・ 最小 n=${nmin}。マスをタップすると散布図が出る。</p>`;
     if (nmin < 10 && !SHORT) out += `<div class="warn">対になるデータが ${nmin} 件しかない組がある。10 件未満の相関は偶然でも大きく出る</div>`;
     if (cfg.sel) {
@@ -83,8 +83,8 @@ function result0(cfg, { compact = false } = {}) {
       if (T[i] && T[j]) {
         const raw = corr(cols[i], cols[j], cfg.ctype), dt = corr(detrend(cols[i]), detrend(cols[j]), cfg.ctype), shown = corr(T[i], T[j], cfg.ctype);
         out += `<div class="card inset"><div class="hd"><b>${esc(L(vs[j].label))} × ${esc(L(vs[i].label))}</b><em>n=${shown.n}</em></div>${scatter({ xs: T[j], ys: T[i], labels: labels.map(lbl), xl: vs[j].label, yl: vs[i].label })}
-          ${SHORT ? `<p class="note">点が右上がりに並ぶほど「一緒に増える」、右下がりほど「逆に動く」。この組は <b>${strength(Math.abs(shown.r ?? 0))}</b>（${gl('一緒に動く', '関係の強さ')} ${fmt(shown.r, 2)}、${gl('データの数')} ${shown.n}）。</p>` : `<div class="kpis"><div><div class="cap">Raw r</div><div class="v disp num">${fmt(raw.r, 2)}</div></div><div><div class="cap">Detrended</div><div class="v disp num">${fmt(dt.r, 2)}</div></div><div><div class="cap">n</div><div class="v disp num">${shown.n}</div></div></div>`}
-          ${cfg.c.length ? '<p class="note"><b>この散布図と Raw r は、制御の影響を除く前の値</b>。表のマスの数字（除いた後）と比べて使う。</p>' : ''}${SHORT ? '<p class="note">点の色が濃いほど、新しい記録です。</p>' : `<p class="note">点の濃さは時期（薄い＝古い → 濃い＝新しい）。どちらも時間とともに伸びていると、そのままの相関は強く出る。トレンド除去後の値は「週ごとの上下が一緒に動くか」を示す。</p>`}</div>`;
+          ${SHORT ? `<p class="note">点が右上がりに並ぶほど正の相関、右下がりほど負の相関。この組は <b>${strength(Math.abs(shown.r ?? 0))}</b>（${gl('相関', '相関係数 r')} = ${fmt(shown.r, 2)}、${gl('n', 'n（標本数）')} = ${shown.n}）。</p>` : `<div class="kpis"><div><div class="cap">Raw r</div><div class="v disp num">${fmt(raw.r, 2)}</div></div><div><div class="cap">Detrended</div><div class="v disp num">${fmt(dt.r, 2)}</div></div><div><div class="cap">n</div><div class="v disp num">${shown.n}</div></div></div>`}
+          ${cfg.c.length ? '<p class="note"><b>この散布図と Raw r は、制御の影響を除く前の値</b>。表のマスの数字（除いた後）と比べて使う。</p>' : ''}${SHORT ? '<p class="note">点の色が濃いほど、新しい記録です。</p>' : `<p class="note">点の濃さは時期（薄い＝古い → 濃い＝新しい）。どちらも時間とともに伸びていると、そのままの相関は強く出る。トレンド除去後の値は「週ごとの変動が同じ向きか（相関）」を示す。</p>`}</div>`;
       }
     }
     return out;
@@ -98,7 +98,7 @@ function result0(cfg, { compact = false } = {}) {
     const md = ridge ? regress(Y, X, { ridge }) : ols, cv = tsCV(Y, X, { ridge });
     const rows = vs.slice(1).map((v, j) => ({ label: L(v.label), tag: tag(v.factor), b: md.beta[j], lo: md.lo[j], hi: md.hi[j], vif: ols.vif[j] })).sort((a, b) => Math.abs(b.b) - Math.abs(a.b));
     if (!compact) { const sig = rows.filter(r => isNum(r.lo) && isNum(r.hi) && (r.lo > 0 || r.hi < 0)), y = L(vs[0].label), u = UL[cfg.unit];
-      SUM = sig.length ? `ほかを同じにして比べると、「${y}」といちばん一緒に動いていたのは「${sig[0].label}」。「${sig[0].label}」が高い${u}ほど、「${y}」は${sig[0].b > 0 ? '高め' : '低め'}でした。${few(md.n, u)}` : `「${y}」とはっきり一緒に動いていると言えるものは、まだありません（記録が増えると変わることがあります）。${few(md.n, u)}`; }
+      SUM = sig.length ? `ほかの変数を一定にすると、「${y}」と関連がいちばん強かったのは「${sig[0].label}」（標準化係数 β = ${fmt(sig[0].b, 2)}）。「${sig[0].label}」が高い${u}ほど、「${y}」は${sig[0].b > 0 ? '高い' : '低い'}傾向でした（因果関係ではありません）。${few(md.n, u)}` : `「${y}」と有意に関連する変数は、まだありません（記録が増えると変わることがあります）。${few(md.n, u)}`; }
     let out = `${compact ? '' : `<div class="kpis"><div><div class="cap">Adj R²</div><div class="v disp num">${fmt(md.adj, 2)}</div></div><div><div class="cap">CV R²</div><div class="v disp num">${fmt(cv, 2)}</div><div class="d n">未来で検証</div></div><div><div class="cap">n / X</div><div class="v disp num">${md.n}<small>/${X.length}</small></div></div></div>`}
       ${coefChart(rows)}<div class="legend"><span><i class="sq" style="--cc:var(--dpos)"></i>Y と同じ向き</span><span><i class="sq" style="--cc:var(--dneg)"></i>逆向き</span><span>L 負荷 ・ R 反応 ・ O 成果</span></div>`;
     if (compact) return out;
@@ -114,17 +114,17 @@ function result0(cfg, { compact = false } = {}) {
     if (!p.ok) return guide(`データが足りません（揃っている行 n=${p.n}）`);
     if (!compact) { const pct = Math.round(p.comps[0].ratio * 100), n = vs.length;
       const ld = p.comps[0].loadings, same = ld.every(x => x >= -0.1) || ld.every(x => x <= 0.1);
-      SUM = pct >= 60 && !same ? `選んだ${n}つは、連動していますが、一部は逆向きに動きます（まとまり ${pct}%）。まとめずに、1つずつ見ましょう。${few(p.n, UL[cfg.unit])}` : pct >= 60 ? `選んだ${n}つは、だいたい一緒に上下しています（まとまり ${pct}%）。大きな流れは、まとめて見てもよさそうです。ただし痛みや張りが出た部位は、別に付け続けてください。${few(p.n, UL[cfg.unit])}` : `選んだ${n}つは、バラバラに動くことが多いようです（まとまり ${pct}%）。まとめずに、1つずつ見ましょう。${few(p.n, UL[cfg.unit])}`; }
+      SUM = pct >= 60 && !same ? `選んだ${n}変数は、強く連動していますが、一部は逆向きに動きます（第1主成分の寄与率 ${pct}%）。まとめずに、1つずつ見ましょう。${few(p.n, UL[cfg.unit])}` : pct >= 60 ? `選んだ${n}変数は、おおむね同じ向きに変動しています（第1主成分の寄与率 ${pct}%）。1つの総合指標にまとめて見てもよいでしょう。ただし痛みや張りが出た部位は、別に付け続けてください。${few(p.n, UL[cfg.unit])}` : `選んだ${n}変数は、独立に変動することが多いようです（第1主成分の寄与率 ${pct}%）。まとめずに、1つずつ見ましょう。${few(p.n, UL[cfg.unit])}`; }
     let out = p.comps.slice(0, compact ? 1 : 3).map((c, i) => `<div class="pc"><div class="hd"><b>第${i + 1}主成分</b><em>寄与率 ${Math.round(c.ratio * 100)}%</em></div>${vs.map((v, j) => `<div class="row"><span>${esc(L(v.label))}</span><span class="ld"><span class="ldbar" style="width:${Math.round(Math.abs(c.loadings[j]) * 90)}px;background:${c.loadings[j] >= 0 ? 'var(--dpos)' : 'var(--dneg)'}"></span><span class="num">${fmt(c.loadings[j], 2)}</span></span></div>`).join('')}</div>`).join('');
     if (compact) return out;
     return out + `<p class="note">n=${p.n} ・ ${cond(cfg)}。第1主成分の寄与率が高い（目安 60% 以上）ほど、選んだ項目を1つの「総合指標」として扱える。低ければ、まとめずに個別に見る。</p>`;
   }
   if (m === 'lag') {
-    if (cfg.y.length !== 1 || !cfg.x.length) return guide('Y（反応や成果）を1つ、X（負荷など）を1つ選ぶと、X が何' + UL[cfg.unit] + '後の Y に出るかを見られます');
+    if (cfg.y.length !== 1 || !cfg.x.length) return guide('Y（反応や成果）を1つ、X（負荷など）を1つ選ぶと、X のラグ（何' + UL[cfg.unit] + '後）と Y の相関を見られます');
     const { vs, cols } = prep(cfg, [cfg.y[0], cfg.x[0]]); const Y = cfg.detrend ? detrend(cols[0]) : cols[0], X = cfg.detrend ? detrend(cols[1]) : cols[1];
     const rows = LAGS[cfg.unit].map(l => { const r = lagCorr(X, Y, l, cfg.ctype); return { lag: l, r: r.r, n: r.n, ci: compact ? null : blockBootCI(lagShift(X, l), Y, { type: cfg.ctype }) }; });
     if (!compact) { const ok = rows.filter(r => isNum(r.r) && r.n >= 8).sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0], u = UL[cfg.unit], x = L(vs[1].label), y = L(vs[0].label);
-      SUM = !ok || Math.abs(ok.r) < 0.2 ? `「${x}」のあと、「${y}」がはっきり出るタイミングは見えませんでした。${ok ? few(ok.n, u) : ''}` : `「${x}」のあと、「${y}」がいちばん強く${ok.r > 0 ? '増えて' : '減って'}いたのは${ok.lag ? ` ${ok.lag}${u}後` : '同じ' + u}（${strength(Math.abs(ok.r))}）。${ok.ci && ok.ci[0] <= 0 && ok.ci[1] >= 0 ? 'ただし、偶然と区別できない程度です。' : ''}${few(ok.n, u)}`; }
+      SUM = !ok || Math.abs(ok.r) < 0.2 ? `「${x}」のあと、「${y}」がはっきり出るタイミングは見えませんでした（|r| 0.2 未満）。${ok ? few(ok.n, u) : ''}` : `「${x}」のあと、「${y}」との相関がいちばん強かったのは${ok.lag ? ` ラグ ${ok.lag}${u}` : '同じ' + u}（r = ${fmt(ok.r, 2)}、${strength(Math.abs(ok.r))}、${ok.r > 0 ? '正' : '負'}の相関）。${ok.ci && ok.ci[0] <= 0 && ok.ci[1] >= 0 ? 'ただし、95% 区間が 0 をまたぐため、偶然と区別できません。' : ''}${few(ok.n, u)}`; }
     let out = lagChart(rows, { unitLabel: UL[cfg.unit] });
     if (compact) return out;
     return out + `<p class="note">X：${esc(vs[1].label)} → Y：${esc(vs[0].label)}。棒＝相関、縦線＝移動ブロック・ブートストラップの 95% 区間。表示は${LAGS[cfg.unit].length}本までに固定（探しすぎると偶然の当たりが増えるため）。${cfg.lag ? '（ラグ設定はこの手法では使わない）' : ''}</p>`;
@@ -134,7 +134,7 @@ function result0(cfg, { compact = false } = {}) {
     const { vs, labels, cols } = prep(cfg, keys);
     const ai = vs.findIndex(v => v.key.endsWith(':acwr'));
     if (!compact && ai >= 0) { const hi = cols[ai].map((v, i) => [v, labels[i]]).filter(([v]) => isNum(v) && v > 1.3), u = UL[cfg.unit];
-      SUM = hi.length ? `ふだんより急に負荷が増えた${u}（急増度が 1.3 より上）が ${hi.length} 回ありました。いちばん最近は ${wk(hi[hi.length - 1][1])}。その${u}に疲労の線も上がっているかを見てください。` : `ふだんより急に負荷が増えた${u}（急増度が 1.3 より上）はありませんでした。`; }
+      SUM = hi.length ? `ACWR が 1.3 を超えた${u}（急性負荷が慢性負荷より大きい${u}）が ${hi.length} 回ありました。いちばん最近は ${wk(hi[hi.length - 1][1])}。その${u}に疲労の線も上がっているかを見てください（記述のみで、危険の判定ではありません）。` : `ACWR が 1.3 を超えた${u}はありませんでした。`; }
     return vs.slice(0, compact ? 2 : 8).map((v, i) => `<div class="sm"><div class="hd"><b>${esc(L(v.label))}</b><span class="muted small">${esc(v.unit)} ・ ${v.agg === 'sum' ? '合計' : v.agg === 'max' ? '最大' : '平均'}</span></div>${timeChart({ h: 90, labels: labels.map(lbl), lines: [{ d: cfg.detrend ? detrend(cols[i]) : cols[i], c: v.factor === 'O' ? 'var(--brand)' : v.factor === 'L' ? 'var(--c1)' : 'var(--ink)', dots: cfg.unit !== 'day' }], zero: false, unit: v.unit })}</div>`).join('');
   }
   return '';
@@ -249,7 +249,7 @@ export function view(root, params, query) {
       <div class="card"><div class="hd"><b>知りたいことを選ぶ</b></div>
         <div class="eqs" id="lab-q">${RECIPES.map(r => `<button class="eq ${rc === r ? 'on' : ''}" data-q="${r.id}">${esc(r.q)}</button>`).join('')}</div></div>
       ${rc && block(rc) ? `<p class="warn" id="lab-miss">この質問の結果を出すには「${esc([rc.y, rc.c].filter(t => t && t !== '—').join('」と「'))}」の記録が必要です。まだ無いので、結果は出していません（足りないまま出すと、質問と違う意味の数字になるため）。項目は設定の「かんたん記録に出す項目」で足せます。</p>` : rc && miss(rc) ? `<p class="warn" id="lab-miss">この質問に使う項目（${esc([rc.y, rc.x, rc.c].filter(t => t && t !== '—').join('・'))}）のうち、まだ記録が無いものがあります。記録がたまると結果が出ます。足りない項目は、設定の「かんたん記録に出す項目」で足せます。</p>` : ''}
-      ${rc && !block(rc) ? `${SUM ? `<div class="card edge" id="lab-sum"><div class="hd"><b>ひとことで言うと</b></div><p class="sumtx">${esc(SUM)}</p><p class="note">分かるのは${gl('一緒に動く')}ことまで。どちらが${gl('原因')}かは分かりません。</p></div>` : ''}<div class="card" id="lab-out">${out}${cfg.method === 'pivot' && cfg.piv.drill.length ? `<div class="crumb" id="lab-crumb"><button data-up="-1">‹ 全体に戻る</button></div>` : ''}</div>
+      ${rc && !block(rc) ? `${SUM ? `<div class="card edge" id="lab-sum"><div class="hd"><b>要約</b></div><p class="sumtx">${esc(SUM)}</p><p class="note">分かるのは${gl('相関')}まで。${gl('因果関係')}は示せません。</p></div>` : ''}<div class="card" id="lab-out">${out}${cfg.method === 'pivot' && cfg.piv.drill.length ? `<div class="crumb" id="lab-crumb"><button data-up="-1">‹ 全体に戻る</button></div>` : ''}</div>
       <div class="card" id="lab-say"><div class="hd"><b>読み方</b><a class="em" href="#/help/${rc.img}">くわしく →</a></div>
         <ul class="hnotes">${rc.say.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
         <p class="note">結果がうまく出ないときは、下の「条件を自分で組む」で期間や集計単位を変えられます。</p></div>` : rc ? '' : '<p class="empty">上から1つ選ぶと、ここに結果と読み方が出ます</p>'}

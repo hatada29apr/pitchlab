@@ -1,12 +1,12 @@
 // メニューセット。よくやる組み合わせ（例：Aセット＝スクワット・ベンチプレス・プランク・ラン）を登録しておき、
 // 選ぶとそのメニューが1画面に並ぶ。前回の数字が入っているので、直して「まとめて保存」を押すだけ。
 // セットは kv の msets（[{id, name, menuIds}]）に置く。書き出し・読み込みにそのまま含まれる。
-import { S, KV, put, uid, setKV, menuById } from '../db.js';
+import { S, KV, put, uid, setKV, menuById, dayOf } from '../db.js';
 import { dayHref } from '../mode.js';
 import { esc, nav, num, icon, toast, sheet, confirmSheet, jpDate } from '../ui.js';
 import { entryStats } from '../vars.js';
 import { isNum } from '../calc.js';
-import { catColor } from './common.js';
+import { catColor, plyoChips } from './common.js';
 
 export const msets = () => (Array.isArray(KV.msets) ? KV.msets : []);
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -56,6 +56,14 @@ export function editSet(set) {
   });
 }
 
+const selOf = it => (it.sel != null && it.sel < it.data.sets.length ? it.sel : it.data.sets.length - 1);
+
+// 休養日にした日は、メニューを足す前に休養日を外してもらう（休養日は負荷0として集計するので、記録と食い違う）
+export function restGuard(root, ds) {
+  root.innerHTML = `${nav('Rest', jpDate(ds), '', dayHref(ds))}<div class="body"><div class="card edge"><b>この日は休養日になっています</b><p class="note">休養日はトレーニング負荷 0 として集計します。メニューを記録するなら、先に休養日を外してください。</p><div class="btnrow"><a class="btn2" href="${dayHref(ds)}">戻る</a><button class="btn" id="rg-off">休養日を外して記録する</button></div></div></div>`;
+  root.querySelector('#rg-off').onclick = async () => { const d = { ...dayOf(ds) }; delete d.demo; d.rest = false; await put('days', d); window.dispatchEvent(new Event('pl:rerender')); };
+}
+
 // 記録型ごとの入力欄 [項目, 見出し, 入力モード]
 const COLS = { wr: [['w', 'kg', 'decimal'], ['r', '回数', 'numeric']], reps: [['r', '回数', 'numeric']], time: [['sec', '秒', 'numeric']], plyo: [['g', '重さ g', 'numeric'], ['count', '球数', 'numeric']] };
 const FLAT = { dist: [['km', '距離 km', 'decimal'], ['min', '時間 分', 'decimal']], pitch: [['count', '球数', 'numeric'], ['effort', '強度 %（任意）', 'numeric']] };
@@ -65,6 +73,7 @@ const isEmpty = (e, m) => { const t = m.type, d = e.data, st = entryStats(e, m);
 // まとめて記録する画面 #/mset/<日付>/<セットID>
 export function view(root, params) {
   const [ds, sid] = params, set = msets().find(s => s.id === sid);
+  if (dayOf(ds)?.rest) { restGuard(root, ds); return; }
   if (!set) { root.innerHTML = `${nav('Set', 'メニューセット', '', dayHref(ds))}<div class="body"><p class="empty">セットが見つかりません</p></div>`; return; }
   // その日にもう記録があれば、それを直す（二重に増やさない）。無ければ前回の数字から始める
   const items = set.menuIds.map(menuById).filter(Boolean).map(m => {
@@ -80,7 +89,7 @@ export function view(root, params) {
     const { m, data } = it, t = m.type, head = `<div class="hd"><b><span class="bar4" style="--cc:${catColor(m.catId)}"></span>${esc(m.name)}</b><button class="link small" data-skip="${bi}">${it.skip ? '戻す' : '今日はやらない'}</button></div>`;
     const sub = `<p class="note">${it.cur ? 'この日の記録を直します' : it.prev ? `前回 ${it.prev.date.slice(5).replace('-', '/')}：${esc(entryStats(it.prev, m).text)}（同じ数字が入っています）` : '初めてのメニュー'}</p>`;
     if (it.skip) return `<section class="card msblock off" data-b="${bi}">${head}<p class="muted small">保存しません</p></section>`;
-    if (COLS[t]) return `<section class="card msblock" data-b="${bi}">${head}${sub}<table class="sets"><tr><th>セット</th>${COLS[t].map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr>${data.sets.map((s, i) => `<tr data-i="${i}"><td class="disp sn">${i + 1}</td>${COLS[t].map(([k, l, im]) => `<td><input class="in num" data-f="${k}" inputmode="${im}" value="${s[k] ?? ''}" aria-label="${esc(m.name)} ${i + 1}セット目の${l}"></td>`).join('')}<td><button class="iconbtn sm" data-rm="${i}" aria-label="このセットを消す">${icon('x')}</button></td></tr>`).join('')}</table><button class="btn2 mt" data-add="${bi}">＋ セット（前と同じ）</button></section>`;
+    if (COLS[t]) return `<section class="card msblock" data-b="${bi}">${head}${sub}<table class="sets"><tr><th>セット</th>${COLS[t].map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr>${data.sets.map((s, i) => `<tr data-i="${i}" class="${t === 'plyo' && i === selOf(it) ? 'sel' : ''}"><td class="disp sn">${i + 1}</td>${COLS[t].map(([k, l, im]) => `<td><input class="in num" data-f="${k}" inputmode="${im}" value="${s[k] ?? ''}" aria-label="${esc(m.name)} ${i + 1}セット目の${l}"></td>`).join('')}<td><button class="iconbtn sm" data-rm="${i}" aria-label="このセットを消す">${icon('x')}</button></td></tr>`).join('')}</table>${t === 'plyo' ? plyoChips(data.sets[selOf(it)]?.g) : ''}<button class="btn2 mt" data-add="${bi}">＋ セット（前と同じ）</button></section>`;
     return `<section class="card msblock" data-b="${bi}">${head}${sub}<div class="grid2">${FLAT[t].map(([k, l, im]) => `<label class="fld"><span class="cap">${l}</span><input class="inp num" data-k="${k}" inputmode="${im}" value="${data[k] ?? ''}"></label>`).join('')}</div></section>`;
   };
   const read = () => wrap.querySelectorAll('.msblock[data-b]').forEach(b => {
@@ -99,10 +108,15 @@ export function view(root, params) {
   };
   let saving = false;
   render();
+  // プライオ：行を選ぶと重さのボタンがその行に入る
+  const mark = (it, b) => { b.querySelectorAll('tr[data-i]').forEach(x => x.classList.toggle('sel', +x.dataset.i === it.sel)); const g = num(b.querySelector(`tr[data-i="${it.sel}"] [data-f="g"]`)?.value); b.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('x', +x.dataset.g === g)); };
+  wrap.addEventListener('focusin', e => { const tr = e.target.closest('.msblock tr[data-i]'); if (!tr) return; const b = tr.closest('[data-b]'), it = items[+b.dataset.b]; if (it.m.type === 'plyo') { it.sel = +tr.dataset.i; mark(it, b); } }); // 描き直さない（入力中のキーボードを閉じない）
   wrap.addEventListener('click', async e => {
-    const sk = e.target.closest('[data-skip]'), ad = e.target.closest('[data-add]'), rm = e.target.closest('[data-rm]');
+    const sk = e.target.closest('[data-skip]'), ad = e.target.closest('[data-add]'), rm = e.target.closest('[data-rm]'), gb = e.target.closest('[data-g]'), tr = e.target.closest('.msblock tr[data-i]');
+    if (gb) { read(); const it = items[+gb.closest('[data-b]').dataset.b]; it.data.sets[selOf(it)].g = +gb.dataset.g; render(); return; }
+    if (tr && !rm && !e.target.closest('input')) { const b = tr.closest('[data-b]'), it = items[+b.dataset.b]; if (it.m.type === 'plyo') { it.sel = +tr.dataset.i; mark(it, b); } return; }
     if (sk) { read(); const it = items[+sk.dataset.skip]; it.skip = !it.skip; render(); return; }
-    if (ad) { read(); const s = items[+ad.dataset.add].data.sets; s.push({ ...s[s.length - 1] }); render(); return; }
+    if (ad) { read(); const it = items[+ad.dataset.add], s = it.data.sets; s.push({ ...s[s.length - 1] }); it.sel = s.length - 1; render(); return; }
     if (rm) { read(); const s = items[+rm.closest('[data-b]').dataset.b].data.sets; if (s.length > 1) s.splice(+rm.dataset.rm, 1); render(); return; }
     if (e.target.closest('#ms-edit')) { if (await editSet(set)) window.dispatchEvent(new Event('pl:rerender')); return; }
     if (e.target.closest('#ms-save')) {

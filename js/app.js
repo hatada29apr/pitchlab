@@ -32,14 +32,17 @@ function parse() {
 }
 
 let lastHash = null;
+// 記録の画面から日の画面へ戻ったときは、元のスクロール位置に戻す（続けて下のメニューを入れられるように）
+const POS = {}, CHILD = /^#\/(entry|mset|body|rom|perf|settings)\//, PARENT = /^#\/(quick|day)\//;
 function route() {
+  if (lastHash && location.hash !== lastHash) POS[lastHash] = window.scrollY; // 描き換える前の位置
   const root = document.getElementById('view'), { name, params, query } = parse();
   const [fn, tab] = ROUTES[name] || ROUTES[''];
   document.body.dataset.view = ROUTES[name] ? (name || 'home') : 'home';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   document.querySelector('#tabs a[data-tab="day"]').href = dayHref(today());
   try { fn(root, params, query); } catch (e) { console.error(e); root.innerHTML = `<div class="body"><p class="empty">表示できませんでした：${String(e.message || e).replace(/</g, '&lt;')}</p><a class="btn2" href="#/">ホームへ</a></div>`; }
-  if (location.hash !== lastHash) { window.scrollTo(0, 0); lastHash = location.hash; }
+  if (location.hash !== lastHash) { const back = CHILD.test(lastHash || '') && PARENT.test(location.hash) && POS[location.hash] != null; window.scrollTo(0, back ? POS[location.hash] : 0); lastHash = location.hash; }
 }
 
 function tabs() {
