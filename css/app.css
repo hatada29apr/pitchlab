@@ -380,3 +380,13 @@ button.link.grow{min-height:44px}
 .tstep>span{display:flex;flex-direction:column}
 .tstep.ok i{background:var(--good);color:#fff}
 .tstep.ok b{text-decoration:line-through;color:var(--ink2)}
+
+/* メニューセット */
+.mschip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 14px;border:1.5px solid var(--ink);background:var(--ink);color:var(--surf);font-weight:800;font-size:15px;text-decoration:none}
+.mschip small{font-size:11px;font-weight:700;opacity:.8}
+.mschip.new{background:var(--surf2);color:var(--ink);border:1.5px dashed var(--ring)}
+.msrow{min-height:44px}
+.mspool .chipsel{display:flex;flex-wrap:wrap;gap:6px}
+.mspool .vchip{min-height:44px;font-size:14px}
+.msblock.off{opacity:.55}
+.msblock .hd .link{min-height:44px;padding:0 6px;color:var(--brandTx);font-weight:700}

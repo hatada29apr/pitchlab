@@ -8,6 +8,7 @@ import { entryStats } from '../vars.js';
 import { weightOn } from '../db.js';
 import { bodyOn, catColor } from './common.js';
 import { pickMenu, perfText } from './day.js';
+import { setChips, bindSetChips } from './mset.js';
 import { gl } from '../glossary.js';
 import { PART_LABEL, ITEM_LABEL } from '../seed.js';
 import { easyCfg, partLabel, nextStep, acceptStep, snoozeStep } from '../mode.js';
@@ -78,6 +79,7 @@ export function view(root, params) {
         ${todo.length ? `<div class="qcap mt">前回（${shortDate(last.date)}）と同じメニュー <span class="muted">押すと前回と同じ内容で追加。あとで直せます</span></div>
           <div class="qchips" id="q-copy">${todo.map(e => `<button data-copy="${e.id}"><span class="bar4" style="--cc:${catColor(menuById(e.menuId)?.catId)}"></span>＋ ${esc(menuById(e.menuId).name)}</button>`).join('')}</div>
           ${todo.length > 1 ? '<button class="btn2 mt" id="q-copyall">前回のメニューをまとめて追加</button>' : ''}` : ''}
+        ${setChips(ds)}
         <button class="btn mt" id="q-add">＋ メニューを選んで追加</button>
       </section>
 
@@ -159,6 +161,7 @@ export function view(root, params) {
       toast(`${n} 件を追加しました`);
     }))));
     q('#q-add').onclick = () => pickMenu(ds);
+    bindSetChips(root, render);
     q('#q-sh')?.addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (!b) return; const v = +b.dataset.sh; after(queue(() => saveDay0({ sleepH: dayOf(ds)?.sleepH === v ? null : v }))); });
     q('#q-sh-in')?.addEventListener('change', e => { const v = num(e.target.value); after(saveDay({ sleepH: isNum(v) && v >= 0 && v <= 24 ? v : null })); });
     q('#q-sq')?.addEventListener('click', e => { const b = e.target.closest('[data-sq]'); if (!b) return; const v = +b.dataset.sq; after(queue(() => saveDay0({ sleepQ: dayOf(ds)?.sleepQ === v ? null : v }))); });

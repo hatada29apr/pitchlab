@@ -6,6 +6,7 @@ import { entryStats, romDerived } from '../vars.js';
 import { TYPES, VELO_LABEL } from '../seed.js';
 import { bodyTable, bodyOn, catColor } from './common.js';
 import { weightOn } from '../db.js';
+import { setChips, bindSetChips } from './mset.js';
 
 // 休養日は分析側（vars.js）と同じく 0 として扱う
 const srpeText = d => (d?.rest ? '0' : isNum(d?.min) && isNum(d?.rpe) ? String(d.min * d.rpe) : '—');
@@ -35,7 +36,8 @@ export function view(root, params) {
 
     <div class="card"><div class="hd"><b>トレーニング</b><span class="muted small">${ents.length} 件</span></div>
       <div id="d-ents">${ents.map(e => { const m = menuById(e.menuId), st = entryStats(e, m, bw); return `<a class="row link" href="#/entry/${e.id}" data-entry="${e.id}"><span><span class="bar4" style="--cc:${catColor(m?.catId)}"></span>${esc(m?.name || '（削除されたメニュー）')}</span><span class="num muted">${esc(st.text)}${isNum(st.e1rm) ? ` ・ 推定MAX ${fmt(st.e1rm)}` : ''}</span></a>`; }).join('') || '<p class="empty">まだありません</p>'}</div>
-      <button class="btn" id="d-add">＋ メニューを追加</button>
+      ${setChips(ds)}
+      <button class="btn mt" id="d-add">＋ メニューを追加</button>
     </div>
 
     <div class="card"><div class="hd"><b>体の状態</b></div>
@@ -73,6 +75,7 @@ export function view(root, params) {
   for (const f of fields) root.querySelector('#d-' + f).addEventListener('change', save);
   root.querySelector('#d-rest').addEventListener('change', save);
   root.querySelector('#d-add').onclick = () => pickMenu(ds);
+  bindSetChips(root, () => window.dispatchEvent(new Event('pl:rerender')));
 }
 
 export const perfLabel = p => ({ velo: `球速（${VELO_LABEL[p.mode] || ''}）`, cmj: '垂直跳び', grip: '握力', game: '試合', metric: S.metrics.find(m => m.id === p.metricId)?.name || '自分の項目' }[p.kind] || p.kind);

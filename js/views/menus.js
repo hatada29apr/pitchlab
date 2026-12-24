@@ -3,6 +3,7 @@ import { gl, glText } from '../glossary.js';
 import { esc, nav, icon, sheet, confirmSheet, toast, COLORS } from '../ui.js';
 import { TYPES, PARTS, SLOTS } from '../seed.js';
 import { catColor } from './common.js';
+import { msets, editSet } from './mset.js';
 import { isEasy, setMode } from '../mode.js';
 
 let editMode = false;
@@ -18,6 +19,9 @@ export function view(root) {
         <a class="row link" href="#/settings/easy" id="mn-items"><span><b>かんたん記録に出す項目を選ぶ</b><br><span class="muted small">肩・肘の張り、睡眠、球速、体重などを足す／外す</span></span><span class="muted">›</span></a>
         <a class="row link" href="#/settings"><span><b>設定とバックアップ</b><br><span class="muted small">身長・投球側・表示・記録の書き出し</span></span><span class="muted">›</span></a></div>
       <p class="note">下は練習${gl('メニュー')}の一覧です。名前を押すと変えられます。「＋ メニューを追加」で増やせます。</p>` : ''}
+      <div class="card edge" id="mn-sets"><div class="hd"><b>メニューセット</b><span class="muted small">よくやる組み合わせ</span></div>
+        ${msets().map(s => `<button class="row link" data-eset="${s.id}"><span><b>${esc(s.name)}</b><br><span class="muted small">${esc(s.menuIds.map(id => S.menus.find(m => m.id === id)?.name).filter(Boolean).join('・') || '（メニューなし）')}</span></span><span class="muted">›</span></button>`).join('') || '<p class="note">例：Aセット＝スクワット・ベンチプレス・プランク・ラン。作っておくと、記録の画面で選ぶだけでメニューが並び、重さと回数を入れるだけになります。</p>'}
+        <button class="btn2 mt" id="mn-addset">＋ セットを作る</button></div>
       <div class="btnrow"><button class="btn2 ${editMode ? 'on' : ''}" id="mn-edit">${editMode ? '並べ替えを終える' : '並べ替え'}</button><button class="btn2" id="mn-addcat">＋ 大分類</button></div>
       ${S.cats.map((c, ci) => { const ms = S.menus.filter(m => m.catId === c.id);
         return `<div class="card ${c.hidden ? 'hid' : ''}" data-cat="${c.id}"><div class="hd"><button class="link cathd" data-ecat="${c.id}"><span class="bar4" style="--cc:${COLORS(c.slot)}"></span><b>${esc(c.name)}</b>${c.hidden ? '<span class="pill">非表示</span>' : ''}</button>
@@ -28,6 +32,8 @@ export function view(root) {
     root.querySelector('#mn-mode').onclick = async e => { const b = e.target.closest('[data-mode]'); if (!b) return; await setMode(b.dataset.mode); toast(b.dataset.mode === 'pro' ? 'プロモードにしました' : 'かんたんモードにしました'); render(); };
     root.querySelector('#mn-edit').onclick = () => { editMode = !editMode; render(); };
     root.querySelector('#mn-addcat').onclick = () => editCat(null).then(render);
+    root.querySelector('#mn-addset').onclick = () => editSet(null).then(render);
+    root.querySelector('#mn-sets').addEventListener('click', e => { const b = e.target.closest('[data-eset]'); if (b) editSet(msets().find(s => s.id === b.dataset.eset)).then(render); });
     root.querySelector('.body').addEventListener('click', async e => {
       const t = e.target.closest('[data-ecat],[data-emenu],[data-addm],[data-cmove],[data-mmove]'); if (!t) return;
       if (t.dataset.ecat) { await editCat(catById(t.dataset.ecat)); render(); }
