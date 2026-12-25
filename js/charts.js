@@ -27,7 +27,7 @@ export function timeChart({ w = 320, h = 140, labels, bars, barColor = 'var(--c1
   if (bars) { const bw = Math.max(1.5, Math.min(iw / n - 2, (iw / n) * 0.72)); bars.forEach((v, i) => { if (!isNum(v)) return; s += `<rect data-tip="${esc(labels[i])}：${f(v, dec)} ${unit}" x="${x(i) - bw / 2}" y="${y(Math.max(v, 0))}" width="${bw}" height="${Math.abs(y(v) - y(0))}" fill="${barColor}" class="bar"/>`; }); }
   for (const l of lines) {
     let p = '', seg = false;
-    l.d.forEach((v, i) => { if (!isNum(v)) { seg = false; return; } p += (seg ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); seg = true; });
+    l.d.forEach((v, i) => { if (!isNum(v)) { if (!l.join) seg = false; return; } /* join＝記録の無い所も線でつなぐ */ p += (seg ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); seg = true; });
     s += `<path d="${p}" fill="none" stroke="${l.c}" stroke-width="${l.wd || 2}" ${l.dash ? 'stroke-dasharray="4 3"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
     if (l.dots) l.d.forEach((v, i) => { if (isNum(v)) s += `<circle data-tip="${esc(labels[i])}：${f(v, dec)} ${esc(l.u || unit)}" cx="${x(i)}" cy="${y(v)}" r="3.6" fill="${l.c}" class="dot"/>`; });
   }

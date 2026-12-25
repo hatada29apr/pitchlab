@@ -16,10 +16,11 @@ import * as settings from './views/settings.js';
 import * as help from './views/help.js';
 import * as quick from './views/quick.js';
 import * as mset from './views/mset.js';
+import * as comp from './views/comp.js';
 import { dayHref } from './mode.js';
 
 const ROUTES = {
-  '': [home.view, 'home'], cal: [calendar.view, 'cal'], day: [day.view, 'day'], quick: [quick.view, 'day'], mset: [mset.view, 'day'], entry: [entry.view, 'day'],
+  '': [home.view, 'home'], cal: [calendar.view, 'cal'], day: [day.view, 'day'], quick: [quick.view, 'day'], mset: [mset.view, 'day'], comp: [comp.view, 'home'], entry: [entry.view, 'day'],
   body: [body.view, 'day'], rom: [rom.view, 'day'], perf: [perf.edit, 'day'], velo: [perf.velo, 'home'],
   lab: [lab.view, 'lab'], menus: [menus.view, 'menus'], settings: [settings.view, 'menus'], help: [help.view, 'menus'],
 };

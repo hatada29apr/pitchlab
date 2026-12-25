@@ -91,8 +91,14 @@ export function view(root, params = [], query = {}) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     let json; try { json = JSON.parse(await f.text()); } catch { toast('JSON として読めませんでした'); return; }
     let n; try { n = checkImport(json); } catch (err) { toast(err.message); return; } // 確認を出す前に中身を確かめる
-    if (!await confirmSheet('読み込んで置き換えますか', `いまの端末のデータはすべて消え、ファイルの内容（${n} 件、${esc((json.exportedAt || '').slice(0, 10))} 書き出し）に置き換わります。`, { ok: '置き換える', danger: true })) return;
-    try { await importAll(json, { replace: true }); toast('読み込みました'); rerender(); } catch (err) { toast(err.message || '読み込みに失敗しました'); }
+    // 追加（今の記録は残す）か置き換え（今の記録は消える）かを選ぶ。過去の記録の取り込みは「追加」
+    const how = await sheet(`<h3 class="sh-t">読み込み方を選んでください</h3><p class="sh-b">ファイル：${n} 件${json.exportedAt ? `（${esc(json.exportedAt.slice(0, 10))} 作成）` : ''}${json.note ? `<br>${esc(json.note)}` : ''}</p>
+      <button class="btn" id="im-add">今の記録に追加する</button><p class="note">今の記録は消えません。同じ日・同じ種類の記録がもうあるときは、今のほうを残します。過去の記録の取り込みはこちら</p>
+      <button class="btn2 danger-t" id="im-rep">置き換える（今のデータはすべて消える）</button><p class="note">機種変更やバックアップからの復元のとき</p>
+      <button class="btn2" data-close>やめる</button>`, { onMount: (el, close) => { el.querySelector('#im-add').onclick = () => close('add'); el.querySelector('#im-rep').onclick = () => close('rep'); } });
+    if (!how) return;
+    if (how === 'rep' && !await confirmSheet('読み込んで置き換えますか', `いまの端末のデータはすべて消え、ファイルの内容（${n} 件、${esc((json.exportedAt || '').slice(0, 10))} 書き出し）に置き換わります。`, { ok: '置き換える', danger: true })) return;
+    try { const k = await importAll(json, { replace: how === 'rep' }); toast(how === 'rep' ? '読み込みました' : `${k} 件を追加しました（${n - k} 件は今の記録があったので残しました）`); rerender(); } catch (err) { toast(err.message || '読み込みに失敗しました'); }
   };
   q('#s-csv').onclick = () => {
     const { dates, vars } = getVars();

@@ -404,3 +404,11 @@ button.link.grow{min-height:44px}
 .star.on{color:#b07800}
 html[data-theme=dark] .star.on{color:#f2b630}
 .edhint{margin-left:auto;padding-left:8px;font-size:12px;color:var(--ink2);white-space:nowrap}
+
+/* 体組成 */
+.cptab{width:100%;border-collapse:collapse;font-size:14px}
+.cptab th,.cptab td{padding:8px 4px;border-bottom:1px solid var(--axis);text-align:right}
+.cptab th:first-child,.cptab td:first-child{text-align:left}
+.cptab tr:first-child th{font-size:12px;color:var(--ink2);font-weight:700}
+.tblwrap{overflow-x:auto}
+#cp-span{margin:4px 0}

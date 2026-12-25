@@ -34,7 +34,7 @@ export function view(root, params) {
           <label class="fld"><span class="cap">体脂肪 %</span><input class="inp num" id="b-fat" inputmode="decimal" value="${rec.fat ?? ''}"></label>
           <div class="fld"><span class="cap">FFM ・ FFMI</span><div class="calc disp num" id="b-ffm">${fmt(f)} ・ ${fmt(fi)}</div></div>
         </div>
-        ${prof.heightCm ? '' : '<p class="note">FFMI を出すには、設定で身長を入れてください</p>'}
+        ${prof.heightCm ? '' : '<p class="note">FFMI を出すには、設定で身長を入れてください</p>'}<a class="em" href="#/comp" id="b-comp">推移と目標を見る ›</a>
       </div>
       ${existing ? '<button class="btn2 danger-t" id="b-del">この日の入力を削除</button>' : ''}
     </div>`;

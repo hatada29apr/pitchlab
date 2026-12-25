@@ -68,6 +68,7 @@ export function view(root) {
     </div>
     <div class="card"><div class="hd"><b>体の状態</b><a class="em" href="${easy ? dayHref(t) : `#/body/${t}/${body?.timing || 'post'}`}">${body ? (body.timing === 'am' ? '朝' : '練習後') + ' ・ 編集' : '入力する'}</a></div>
       ${body ? bodyTable(body.parts, { two: true }) : '<p class="empty">今日はまだ入力がありません</p>'}
+      <a class="row link" href="#/comp" id="h-comp"><span><b>体組成の推移と目標</b><br><span class="muted small">体重・体脂肪率・除脂肪量・FFMI のグラフ</span></span><span class="muted">›</span></a>
       ${z ? `<div class="note">${easy ? `${esc(z.label)} ${z.x} は${zw}（直前28日・${gl('n')} = ${z.n}と比べた${gl('zスコア')}）` : `${esc(z.label)} ${z.x} は、直前28日（${z.n}件）の平均から ${fmtSigned(z.z)} SD`}</div>` : ''}</div>
     <div class="card"><div class="hd"><b>${gl('sRPE')} 28日</b><em>${easy ? '時間×RPE（AU）' : 'sRPE'}</em></div>
       ${sv ? timeChart({ h: 110, labels: d28.map(shortDate), bars: L, lines: [{ d: d28.map(d => (idx.has(d) && e7[idx.get(d)].warm ? e7[idx.get(d)].v : null)), c: 'var(--brand)' }, { d: d28.map(d => (idx.has(d) && e28[idx.get(d)].warm ? e28[idx.get(d)].v : null)), c: 'var(--ink2)', dash: 1 }], unit: 'AU', dec: 0 }) + `<div class="legend"><span><i class="sq" style="--cc:var(--c1)"></i>日</span><span><i style="--cc:var(--brand)"></i>${gl('急性負荷', '急性負荷（7日平均）')}</span><span><i style="--cc:var(--ink2)"></i>${gl('慢性負荷', '慢性負荷（28日平均）')}（点線）</span></div>` : '<p class="empty">練習時間と RPE を入れると、ここに sRPE が出ます</p>'}

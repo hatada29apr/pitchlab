@@ -64,7 +64,7 @@ export function initTips() {
 
 // 大きな見出しの写真
 // どの画面からも1回で、その画面の使い方へ（右上の ?）
-const HELP_OF = { '': 'home', quick: 'quick', day: 'day', entry: 'entry', mset: 'entry', body: 'body', rom: 'rom', perf: 'perf', velo: 'perf', cal: 'cal', lab: 'lab', menus: 'menus', settings: 'settings' };
+const HELP_OF = { '': 'home', quick: 'quick', day: 'day', entry: 'entry', mset: 'entry', comp: 'body', body: 'body', rom: 'rom', perf: 'perf', velo: 'perf', cal: 'cal', lab: 'lab', menus: 'menus', settings: 'settings' };
 const helpOf = () => HELP_OF[location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]];
 export const helpBtn = (id, cls = '') => id ? `<a class="iconbtn hbtn ${cls}" href="#/help/${id}" aria-label="この画面の使い方" data-help="${id}">?</a>` : '';
 export const hero = (img, big, sub, cls = '', help = helpOf()) => `<div class="hero ${cls}"><img src="img/${img}" alt="" onerror="this.style.display='none'"><div class="scrim"></div><div class="tx"><div class="d disp">${big}</div><div class="s">${sub}</div></div>${helpBtn(help, 'herohelp')}</div>`;

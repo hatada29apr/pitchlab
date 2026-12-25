@@ -104,12 +104,15 @@ export function checkImport(json) {
   if (!n) throw new Error('ファイルに記録が1件もありません。いまのデータはそのままです');
   return n;
 }
+// replace=false は「追加」：同じキーの記録がもうあれば今のほうを残す（上書きしない）。足した件数を返す
 export async function importAll(json, { replace = true } = {}) {
   checkImport(json); // 消す前に中身を確かめる（壊れたファイル・空のファイルで今のデータを失わない）
+  let added = 0;
   await tx(STORES, 'readwrite', t => {
     for (const s of STORES) {
       const os = t.objectStore(s); if (replace) os.clear();
-      for (const r of json.data[s] || []) os.put(r);
+      const have = replace ? new Set() : new Set(S[s].map(r => keyOf(s, r)));
+      for (const r of json.data[s] || []) { if (have.has(keyOf(s, r))) continue; os.put(r); if (s !== 'kv') added++; }
     }
   });
   for (const s of STORES) S[s] = await all(s);
@@ -119,6 +122,7 @@ export async function importAll(json, { replace = true } = {}) {
   if (!KV.seeded && (S.cats.length || S.menus.length)) await put('kv', { k: 'seeded', v: true });
   else if (!KV.seeded) await seed();
   sortAll(); changed();
+  return added;
 }
 export async function wipe() {
   await tx(STORES, 'readwrite', t => STORES.forEach(s => t.objectStore(s).clear()));
