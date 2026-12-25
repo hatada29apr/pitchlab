@@ -1,9 +1,15 @@
 // 画面をまたいで使う部品
-import { S, catById, menuById } from '../db.js';
+import { S, put, catById, menuById } from '../db.js';
 import { PARTS, ITEMS, PART_LABEL, ITEM_LABEL, PLYO_WEIGHTS } from '../seed.js';
 import { isNum, zscore, addDays } from '../calc.js';
 import { seqColor, seqInk } from '../charts.js';
 import { esc, COLORS } from '../ui.js';
+
+// ★よく使う：選ぶ一覧の上に出す。押すたびに付け外し
+export const starBtn = m => `<button class="star ${m.fav ? 'on' : ''}" data-fav="${m.id}" aria-label="${m.fav ? 'よく使うから外す' : 'よく使うに入れる'}" aria-pressed="${!!m.fav}">${m.fav ? '★' : '☆'}</button>`;
+export async function toggleFav(id) { const m = menuById(id); if (!m) return; const rec = { ...m, fav: !m.fav }; delete rec.demo; await put('menus', rec); return rec.fav; }
+// ★→よく使う回数→登録順
+export const favSort = (freq = new Map()) => (a, b) => (!!b.fav - !!a.fav) || (freq.get(b.id) || 0) - (freq.get(a.id) || 0) || a.order - b.order;
 
 // プライオボールの重さの候補：決まった重さ＋これまでに記録した重さ（自分のボールも1タップで選べる）
 export const plyoWeights = () => [...new Set([...PLYO_WEIGHTS, ...S.entries.flatMap(e => (e.data?.sets || []).map(s => s.g)).filter(g => isNum(g) && g > 0)])].sort((a, b) => a - b);

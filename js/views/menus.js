@@ -1,8 +1,8 @@
 import { S, put, putMany, del, delWhere, uid, catById } from '../db.js';
 import { gl, glText } from '../glossary.js';
 import { esc, nav, icon, sheet, confirmSheet, toast, COLORS } from '../ui.js';
-import { TYPES, PARTS, SLOTS } from '../seed.js';
-import { catColor } from './common.js';
+import { TYPES, PARTS, SLOTS, SEED_MENUS } from '../seed.js';
+import { catColor, starBtn, toggleFav } from './common.js';
 import { msets, editSet } from './mset.js';
 import { isEasy, setMode } from '../mode.js';
 
@@ -22,11 +22,12 @@ export function view(root) {
       <div class="card edge" id="mn-sets"><div class="hd"><b>メニューセット</b><span class="muted small">よくやる組み合わせ</span></div>
         ${msets().map(s => `<button class="row link" data-eset="${s.id}"><span><b>${esc(s.name)}</b><br><span class="muted small">${esc(s.menuIds.map(id => S.menus.find(m => m.id === id)?.name).filter(Boolean).join('・') || '（メニューなし）')}</span></span><span class="muted">›</span></button>`).join('') || '<p class="note">例：Aセット＝スクワット・ベンチプレス・プランク・ラン。作っておくと、記録の画面で選ぶだけでメニューが並び、重さと回数を入れるだけになります。</p>'}
         <button class="btn2 mt" id="mn-addset">＋ セットを作る</button></div>
+      <p class="note" id="mn-hint">☆ を押すと ★ よく使う になり、メニューを選ぶときに上に出ます。名前を押すと、名前の変更・非表示・削除ができます（初めから入っているメニューも同じ）。</p>
       <div class="btnrow"><button class="btn2 ${editMode ? 'on' : ''}" id="mn-edit">${editMode ? '並べ替えを終える' : '並べ替え'}</button><button class="btn2" id="mn-addcat">＋ 大分類</button></div>
       ${S.cats.map((c, ci) => { const ms = S.menus.filter(m => m.catId === c.id);
         return `<div class="card ${c.hidden ? 'hid' : ''}" data-cat="${c.id}"><div class="hd"><button class="link cathd" data-ecat="${c.id}"><span class="bar4" style="--cc:${COLORS(c.slot)}"></span><b>${esc(c.name)}</b>${c.hidden ? '<span class="pill">非表示</span>' : ''}</button>
           <span>${editMode ? `<button class="iconbtn sm" data-cmove="${ci},-1" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-cmove="${ci},1" aria-label="下へ">${icon('down')}</button>` : `<span class="muted small">${ms.length}件</span>`}</span></div>
-          ${ms.map((m, mi) => `<div class="row ${m.hidden ? 'hid' : ''}"><button class="link grow" data-emenu="${m.id}">${glText(m.name)}<span class="pill">${TYPES[m.type].label}</span>${m.hidden ? '<span class="pill">非表示</span>' : ''}</button>${editMode ? `<button class="iconbtn sm" data-mmove="${m.id},-1" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-mmove="${m.id},1" aria-label="下へ">${icon('down')}</button>` : ''}</div>`).join('')}
+          ${ms.map((m, mi) => `<div class="row mprow ${m.hidden ? 'hid' : ''}">${starBtn(m)}<button class="link grow" data-emenu="${m.id}">${glText(m.name)}<span class="pill">${TYPES[m.type].label}</span>${m.hidden ? '<span class="pill">非表示</span>' : ''}${editMode ? '' : '<span class="edhint">編集 ›</span>'}</button>${editMode ? `<button class="iconbtn sm" data-mmove="${m.id},-1" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-mmove="${m.id},1" aria-label="下へ">${icon('down')}</button>` : ''}</div>`).join('')}
           <button class="link addm" data-addm="${c.id}">＋ メニューを追加</button></div>`; }).join('')}
     </div>`;
     root.querySelector('#mn-mode').onclick = async e => { const b = e.target.closest('[data-mode]'); if (!b) return; await setMode(b.dataset.mode); toast(b.dataset.mode === 'pro' ? 'プロモードにしました' : 'かんたんモードにしました'); render(); };
@@ -35,6 +36,7 @@ export function view(root) {
     root.querySelector('#mn-addset').onclick = () => editSet(null).then(render);
     root.querySelector('#mn-sets').addEventListener('click', e => { const b = e.target.closest('[data-eset]'); if (b) editSet(msets().find(s => s.id === b.dataset.eset)).then(render); });
     root.querySelector('.body').addEventListener('click', async e => {
+      const f = e.target.closest('[data-fav]'); if (f) { const on = await toggleFav(f.dataset.fav); toast(on ? '★ よく使うに入れました。選ぶ一覧の上に出ます' : '★ を外しました'); render(); return; }
       const t = e.target.closest('[data-ecat],[data-emenu],[data-addm],[data-cmove],[data-mmove]'); if (!t) return;
       if (t.dataset.ecat) { await editCat(catById(t.dataset.ecat)); render(); }
       else if (t.dataset.emenu) { await editMenu(S.menus.find(m => m.id === t.dataset.emenu)); render(); }
@@ -71,11 +73,14 @@ function editCat(c) {
   });
 }
 
+// 初期メニュー（id が m-1 〜）なら元の名前
+const seedName = r => { const i = /^m-(\d+)$/.exec(r.id)?.[1]; return i ? SEED_MENUS[+i - 1]?.name : null; };
 function editMenu(m, catId) {
   const isNew = !m, rec = m ? structuredClone(m) : { id: uid('m'), catId, name: '', type: 'wr', parts: [], order: Math.max(0, ...S.menus.map(x => x.order)) + 1, hidden: false };
   const used = isNew ? 0 : S.entries.filter(e => e.menuId === rec.id).length;
   return sheet(`<h3 class="sh-t">${isNew ? 'メニューを追加' : 'メニューを編集'}</h3>
-    <label class="fld"><span class="cap">名前</span><input class="inp" id="em-name" value="${esc(rec.name)}" placeholder="例：メディシンボール スロー"></label>
+    <label class="fld"><span class="cap">名前</span><input class="inp" id="em-name" value="${esc(rec.name)}" placeholder="例：メディシンボール スロー"></label>${seedName(rec) ? `<p class="note" id="em-seed">初期メニュー（元の名前：${esc(seedName(rec))}）。名前の変更・非表示・削除が自由にできます。名前を変えても記録はそのまま引き継がれます</p>` : ''}
+    <label class="tgl"><input type="checkbox" id="em-fav" ${rec.fav ? 'checked' : ''}><span>★ よく使う（選ぶ一覧の上に出す）</span></label>
     <label class="fld"><span class="cap">大分類</span><select class="inp" id="em-cat">${S.cats.map(c => `<option value="${c.id}" ${c.id === rec.catId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
     <label class="fld"><span class="cap">${gl('記録型')}${used ? '（記録があるので変更できない）' : ''}</span><select class="inp" id="em-type" ${used ? 'disabled' : ''}>${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === rec.type ? 'selected' : ''}>${t.label}（${t.unit}）</option>`).join('')}</select></label><p class="note">迷ったら：筋トレ＝重量×回数、腕立てなど＝回数、ストレッチ＝時間、ラン＝距離、投球＝球数、プライオボール＝プライオ。<b>記録を付けた後は変えられません。</b></p>
     <div class="cap">主に使う部位</div><div class="chipsel" id="em-parts">${PARTS.map(([k, l]) => `<button class="vchip ${rec.parts.includes(k) ? 'x' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
@@ -85,7 +90,7 @@ function editMenu(m, catId) {
     onMount: (el, close) => {
       el.querySelector('#em-parts').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = b.dataset.p; rec.parts = rec.parts.includes(k) ? rec.parts.filter(x => x !== k) : [...rec.parts, k]; b.classList.toggle('x'); };
       el.querySelector('#em-ok').onclick = async () => {
-        rec.name = el.querySelector('#em-name').value.trim(); rec.catId = el.querySelector('#em-cat').value; if (!used) rec.type = el.querySelector('#em-type').value; rec.hidden = el.querySelector('#em-hid').checked;
+        rec.name = el.querySelector('#em-name').value.trim(); rec.catId = el.querySelector('#em-cat').value; if (!used) rec.type = el.querySelector('#em-type').value; rec.hidden = el.querySelector('#em-hid').checked; rec.fav = el.querySelector('#em-fav').checked;
         if (!rec.name) { toast('名前を入れてください'); return; }
         await put('menus', rec); close(true);
       };

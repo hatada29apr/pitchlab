@@ -396,3 +396,11 @@ button.link.grow{min-height:44px}
 .sets tr.sel td.sn{color:var(--brandTx)}
 .chipsel.pw{display:flex;flex-wrap:wrap;gap:6px}
 .chipsel.pw .vchip{min-height:44px;min-width:64px;font-size:14px}
+
+/* ★よく使う */
+.mprow{display:flex;align-items:center;gap:4px}
+.mprow .grow{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-align:left}
+.star{flex:0 0 44px;width:44px;min-height:44px;font-size:22px;line-height:1;color:var(--ink3);background:none;border:0}
+.star.on{color:#b07800}
+html[data-theme=dark] .star.on{color:#f2b630}
+.edhint{margin-left:auto;padding-left:8px;font-size:12px;color:var(--ink2);white-space:nowrap}

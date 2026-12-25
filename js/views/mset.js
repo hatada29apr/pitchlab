@@ -6,7 +6,7 @@ import { dayHref } from '../mode.js';
 import { esc, nav, num, icon, toast, sheet, confirmSheet, jpDate } from '../ui.js';
 import { entryStats } from '../vars.js';
 import { isNum } from '../calc.js';
-import { catColor, plyoChips } from './common.js';
+import { catColor, plyoChips, favSort } from './common.js';
 
 export const msets = () => (Array.isArray(KV.msets) ? KV.msets : []);
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -25,7 +25,7 @@ export function editSet(set) {
   const isNew = !set, rec = set ? structuredClone(set) : { id: uid('s'), name: nextName(), menuIds: [] };
   const cats = S.cats.filter(c => !c.hidden);
   const chosen = () => rec.menuIds.map((id, i) => { const m = menuById(id); return m ? `<div class="row msrow"><span><b class="num">${i + 1}</b> <span class="bar4" style="--cc:${catColor(m.catId)}"></span>${esc(m.name)}</span><span><button class="iconbtn sm" data-up="${i}" aria-label="上へ">${icon('up')}</button><button class="iconbtn sm" data-out="${id}" aria-label="外す">${icon('x')}</button></span></div>` : ''; }).join('') || '<p class="empty">下から押して選んでください</p>';
-  const pool = () => cats.map(c => { const ms = S.menus.filter(m => m.catId === c.id && !m.hidden); return ms.length ? `<div class="cap mt">${esc(c.name)}</div><div class="chipsel">${ms.map(m => `<button class="vchip ${rec.menuIds.includes(m.id) ? 'x' : ''}" data-pick="${m.id}">${rec.menuIds.includes(m.id) ? '✓ ' : ''}${esc(m.name)}</button>`).join('')}</div>` : ''; }).join('');
+  const pool = () => cats.map(c => { const ms = S.menus.filter(m => m.catId === c.id && !m.hidden).sort(favSort()); return ms.length ? `<div class="cap mt">${esc(c.name)}</div><div class="chipsel">${ms.map(m => `<button class="vchip ${rec.menuIds.includes(m.id) ? 'x' : ''}" data-pick="${m.id}">${rec.menuIds.includes(m.id) ? '✓ ' : m.fav ? '★ ' : ''}${esc(m.name)}</button>`).join('')}</div>` : ''; }).join('');
   return sheet(`<h3 class="sh-t">${isNew ? 'メニューセットを作る' : 'メニューセットを編集'}</h3>
     <label class="fld"><span class="cap">名前</span><input class="inp" id="ms-name" value="${esc(rec.name)}" placeholder="例：Aセット（下半身の日）"></label>
     <div class="cap">入れるメニュー（押した順に並びます）</div><div id="ms-chosen">${chosen()}</div>

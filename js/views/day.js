@@ -5,7 +5,7 @@ import { addDays, isNum } from '../calc.js';
 import { esc, nav, num, icon, enDate, jpDate, sheet, fmt, toast } from '../ui.js';
 import { entryStats, romDerived } from '../vars.js';
 import { TYPES, VELO_LABEL } from '../seed.js';
-import { bodyTable, bodyOn, catColor } from './common.js';
+import { bodyTable, bodyOn, catColor, starBtn, toggleFav, favSort } from './common.js';
 import { weightOn } from '../db.js';
 import { setChips, bindSetChips } from './mset.js';
 
@@ -96,19 +96,21 @@ export function perfText(p) {
 // メニュー選択シート
 export function pickMenu(ds) {
   const cats = S.cats.filter(c => !c.hidden);
-  let cur = cats[0]?.id, q = '';
+  const hasFav = () => S.menus.some(m => m.fav && !m.hidden);
+  let cur = hasFav() ? 'fav' : cats[0]?.id, q = '';
   // よく使う順：直近 60 件の出現回数
   const freq = new Map(); for (const e of S.entries.slice(-60)) freq.set(e.menuId, (freq.get(e.menuId) || 0) + 1);
-  const list = () => S.menus.filter(m => !m.hidden && catById(m.catId) && !catById(m.catId).hidden && (q ? m.name.includes(q) : m.catId === cur))
-    .sort((a, b) => (freq.get(b.id) || 0) - (freq.get(a.id) || 0) || a.order - b.order);
-  const rows = () => list().map(m => `<button class="row link" data-menu="${m.id}"><span><span class="bar4" style="--cc:${catColor(m.catId)}"></span>${esc(m.name)}<span class="pill">${TYPES[m.type].label}</span></span><span class="muted small">${freq.get(m.id) ? `${freq.get(m.id)}回` : ''}</span></button>`).join('') || '<p class="empty">該当なし</p>';
+  const list = () => S.menus.filter(m => !m.hidden && catById(m.catId) && !catById(m.catId).hidden && (q ? m.name.includes(q) : cur === 'fav' ? m.fav : m.catId === cur))
+    .sort(favSort(freq));
+  const rows = () => list().map(m => `<div class="row mprow">${starBtn(m)}<button class="link grow" data-menu="${m.id}"><span><span class="bar4" style="--cc:${catColor(m.catId)}"></span>${esc(m.name)}<span class="pill">${TYPES[m.type].label}</span></span><span class="muted small">${freq.get(m.id) ? `${freq.get(m.id)}回` : ''}</span></button></div>`).join('') || (cur === 'fav' && !q ? '<p class="empty">☆ を押すと、ここに集まります</p>' : '<p class="empty">該当なし</p>');
+  const tabs = () => `${hasFav() ? `<button data-cat="fav" class="${cur === 'fav' ? 'on' : ''}">★ よく使う</button>` : ''}${cats.map(c => `<button data-cat="${c.id}" class="${c.id === cur ? 'on' : ''}" style="--cc:${catColor(c.id)}">${esc(c.name)}</button>`).join('')}`;
   sheet(`<h3 class="sh-t">メニューを選ぶ</h3><input class="inp" id="mp-q" placeholder="メニューを検索">
-    <div class="ctabs" id="mp-tabs">${cats.map(c => `<button data-cat="${c.id}" class="${c.id === cur ? 'on' : ''}" style="--cc:${catColor(c.id)}">${esc(c.name)}</button>`).join('')}</div>
+    <div class="ctabs" id="mp-tabs">${tabs()}</div><p class="note">☆ を押すと「★ よく使う」に入り、一覧の上に出ます</p>
     <div class="mp-list" id="mp-list">${rows()}</div><a class="btn2" href="#/menus" data-close>メニューを登録・編集する</a>`, {
     cls: 'tall', onMount: (el, close) => {
       el.querySelector('#mp-tabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; cur = b.dataset.cat; q = ''; el.querySelector('#mp-q').value = ''; el.querySelectorAll('#mp-tabs button').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#mp-list').innerHTML = rows(); };
       el.querySelector('#mp-q').oninput = e => { q = e.target.value.trim(); el.querySelector('#mp-list').innerHTML = rows(); };
-      el.querySelector('#mp-list').onclick = e => { const b = e.target.closest('[data-menu]'); if (!b) return; close(); location.hash = `#/entry/new/${ds}/${b.dataset.menu}`; };
+      el.querySelector('#mp-list').onclick = async e => { const f = e.target.closest('[data-fav]'); if (f) { await toggleFav(f.dataset.fav); el.querySelector('#mp-tabs').innerHTML = tabs(); el.querySelector('#mp-list').innerHTML = rows(); return; } const b = e.target.closest('[data-menu]'); if (!b) return; close(); location.hash = `#/entry/new/${ds}/${b.dataset.menu}`; };
     },
   });
 }
