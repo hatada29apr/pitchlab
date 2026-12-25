@@ -28,7 +28,7 @@ h1,h3{margin:0}
 #view{max-width:640px;margin:0 auto;padding-bottom:calc(var(--tabh) + var(--sb) + 16px)}
 .disp{font-family:"DIN Condensed","Bahnschrift","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;font-stretch:condensed;font-weight:700;letter-spacing:.01em}
 .num{font-variant-numeric:tabular-nums}
-.cap{font-family:"DIN Condensed","Bahnschrift",system-ui,sans-serif;font-stretch:condensed;text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:var(--ink2);font-weight:600}
+.cap{font-family:"DIN Condensed","Bahnschrift",system-ui,sans-serif;font-stretch:condensed;text-transform:none;letter-spacing:.12em;font-size:11px;color:var(--ink2);font-weight:600}
 .muted{color:var(--ink2)} .small{font-size:11px} .mt{margin-top:8px}
 .ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:square;vertical-align:middle;flex:none}
 .ic.sm{width:15px;height:15px}
@@ -412,3 +412,4 @@ html[data-theme=dark] .star.on{color:#f2b630}
 .cptab tr:first-child th{font-size:12px;color:var(--ink2);font-weight:700}
 .tblwrap{overflow-x:auto}
 #cp-span{margin:4px 0}
+

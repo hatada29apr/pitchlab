@@ -21,6 +21,36 @@ const monday = s => { const d = parseYmd(s), k = (d.getDay() + 6) % 7; d.setDate
 const avg = a => { const v = a.filter(isNum); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
 const SPANS = [['3m', '3か月', 91], ['1y', '1年', 365], ['all', '全期間', null]];
 let span = '1y';
+// 体組成の4項目 [キー, 名前, 単位, 小数, 色]
+export const METRICS = [['weight', '体重', 'kg', 1, 'var(--c1)'], ['fat', '体脂肪率', '%', 1, 'var(--c2)'], ['ffm', '除脂肪量', 'kg', 1, 'var(--c3)'], ['ffmi', 'FFMI', 'kg/m²', 2, 'var(--c4)']];
+// 目標。除脂肪量は FFMI の目標から（無ければ体重・体脂肪率の目標から）
+export function goalOf(k, goal = KV.goal || {}, h = KV.heightCm) {
+  if (k !== 'ffm') return goal[k];
+  const byI = isNum(goal.ffmi) && isNum(h) ? goal.ffmi * (h / 100) ** 2 : null;
+  return isNum(byI) ? byI : ffm(goal.weight, goal.fat);
+}
+// 週ごとの平均（days＝直近何日。null は全期間）
+export function weekly(rows, days) {
+  const to = today(), from = days ? addDays(to, -days) : rows[0]?.date;
+  const inSpan = rows.filter(r => r.date >= (from || to) && r.date <= to), weeks = [];
+  if (inSpan.length) for (let w = monday(inSpan[0].date); w <= monday(inSpan.at(-1).date); w = addDays(w, 7)) weeks.push(w);
+  return { inSpan, weeks, labels: weeks.map(w => `${w.slice(2, 4)}/${shortDate(w)}`), series: k => weeks.map(w => avg(inSpan.filter(r => monday(r.date) === w).map(r => r[k]))) };
+}
+// 1項目のグラフ（見出し＋目標の点線）。記録の無い週は線でつなぐ
+export function compChart(W, k) {
+  const [, title, unit, dec, c] = METRICS.find(m => m[0] === k), gv = goalOf(k), lines = [{ d: W.series(k), c, dots: true, join: true, u: unit }];
+  if (isNum(gv)) lines.push({ d: W.weeks.map(() => gv), c: 'var(--ink2)', dash: true, wd: 1.5 });
+  return `<div class="hd"><b>${title}</b><span class="muted small">${isNum(gv) ? `点線＝目標 ${fmt(gv, dec)} ${unit}` : '目標なし'}</span></div>${timeChart({ labels: W.labels, lines, zero: false, unit, dec })}`;
+}
+// ホームに出す1枚（kv.homeComp。'off' で出さない）
+export function homeCompCard() {
+  const k = KV.homeComp || 'ffmi'; if (k === 'off') return '';
+  const rows = compRows(); if (!rows.length) return '';
+  let W = weekly(rows, 91); if (!W.inSpan.length) W = weekly(rows, null); // 最近3か月に無ければ全期間
+  return `<div class="card" id="h-compc">${compChart(W, k)}
+    <div class="seg sm mt" id="h-compk">${METRICS.map(([m, l]) => `<button data-hk="${m}" class="${m === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <a class="em" href="#/comp">推移と目標を見る ›</a></div>`;
+}
 
 export function view(root) {
   const h = KV.heightCm, goal = KV.goal || {}, rows = compRows(h);
@@ -30,16 +60,7 @@ export function view(root) {
   const gFfm = ffm(goal.weight, goal.fat), gFfmiCalc = ffmi(gFfm, h), gFfmByFfmi = isNum(goal.ffmi) && isNum(h) ? goal.ffmi * (h / 100) ** 2 : null;
 
   // 週ごとの平均（記録の無い週は線でつなぐ）
-  const sp = SPANS.find(s => s[0] === span), to = today(), from = sp[2] ? addDays(to, -sp[2]) : rows[0]?.date;
-  const inSpan = rows.filter(r => r.date >= (from || to) && r.date <= to);
-  const weeks = []; if (inSpan.length) for (let w = monday(inSpan[0].date); w <= monday(inSpan.at(-1).date); w = addDays(w, 7)) weeks.push(w);
-  const series = k => weeks.map(w => avg(inSpan.filter(r => monday(r.date) === w).map(r => r[k])));
-  const labels = weeks.map(w => `${w.slice(2, 4)}/${shortDate(w)}`);
-  const chart = (k, title, unit, gv, c, dec = 1) => {
-    const d = series(k), lines = [{ d, c, dots: true, join: true, u: unit }];
-    if (isNum(gv)) lines.push({ d: weeks.map(() => gv), c: 'var(--ink2)', dash: true, wd: 1.5 });
-    return `<div class="card"><div class="hd"><b>${title}</b><span class="muted small">${isNum(gv) ? `点線＝目標 ${fmt(gv, dec)} ${unit}` : '目標なし'}</span></div>${timeChart({ labels, lines, zero: false, unit, dec })}</div>`;
-  };
+  const sp = SPANS.find(s => s[0] === span), W = weekly(rows, sp[2]), inSpan = W.inSpan;
   const diff = (k, g, unit, dec = 1) => (isNum(now[k]?.[k]) && isNum(g) ? `<span class="num">${fmtSigned(g - now[k][k], dec)} ${unit}</span>` : '<span class="muted">—</span>');
   const row = (label, k, g, unit, dec = 1) => `<tr><th>${label}</th><td class="num">${isNum(now[k]?.[k]) ? fmt(now[k][k], dec) : '—'}</td><td class="num">${isNum(g) ? fmt(g, dec) : '—'}</td><td>${diff(k, g, unit, dec)}</td></tr>`;
   const list = [...rows].reverse();
@@ -61,7 +82,8 @@ export function view(root) {
     </div>
     <div class="seg" id="cp-span">${SPANS.map(([k, l]) => `<button data-span="${k}" class="${k === span ? 'on' : ''}">${l}</button>`).join('')}</div>
     <p class="note">週ごとの平均。記録の無い週は線でつないでいます（点が実際に記録のある週）。</p>
-    ${inSpan.length ? [chart('weight', '体重', 'kg', goal.weight, 'var(--c1)'), chart('fat', '体脂肪率', '%', goal.fat, 'var(--c2)'), chart('ffm', '除脂肪量', 'kg', isNum(gFfmByFfmi) ? gFfmByFfmi : gFfm, 'var(--c3)'), chart('ffmi', 'FFMI', 'kg/m²', goal.ffmi, 'var(--c4)', 2)].join('') : '<p class="empty">この期間の体組成の記録がありません</p>'}
+    ${inSpan.length ? METRICS.map(m => `<div class="card">${compChart(W, m[0])}</div>`).join('') : '<p class="empty">この期間の体組成の記録がありません</p>'}
+    <div class="card"><div class="hd"><b>ホームに出すグラフ</b></div><div class="seg sm" id="cp-home">${[...METRICS.map(m => [m[0], m[1]]), ['off', '出さない']].map(([m, l]) => `<button data-hk="${m}" class="${m === (KV.homeComp || 'ffmi') ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="card" id="cp-list"><div class="hd"><b>記録の一覧</b><button class="em" id="cp-csv">CSV で書き出す</button></div>
       <div class="tblwrap"><table class="cptab"><tr><th>日付</th><th>体重</th><th>体脂肪</th><th>除脂肪量</th><th>FFMI</th><th>${gl('補正FFMI', '補正')}</th></tr>
         ${list.slice(0, 60).map(r => `<tr><td>${r.date.slice(2).replace(/-/g, '/')}</td><td class="num">${fmt(r.weight)}</td><td class="num">${fmt(r.fat)}</td><td class="num">${fmt(r.ffm)}</td><td class="num">${fmt(r.ffmi, 2)}</td><td class="num">${fmt(r.norm, 2)}</td></tr>`).join('')}</table></div>
@@ -82,6 +104,7 @@ export function view(root) {
     const v = num(e.target.value); if (!isNum(v) || v < 120 || v > 230) { toast('身長は 120〜230 cm で'); e.target.value = h ?? ''; return; }
     await setKV('heightCm', v); toast(`身長を ${v} cm にしました`); rerender();
   });
+  root.querySelector('#cp-home').onclick = async e => { const b = e.target.closest('[data-hk]'); if (!b) return; await setKV('homeComp', b.dataset.hk); toast(b.dataset.hk === 'off' ? 'ホームのグラフを消しました' : `ホームに「${b.textContent}」を出します`); rerender(); };
   root.querySelector('#cp-span').onclick = e => { const b = e.target.closest('[data-span]'); if (b) { span = b.dataset.span; rerender(); } };
   root.querySelector('#cp-csv').onclick = () => {
     const f2 = (v, d) => (isNum(v) ? v.toFixed(d) : '');

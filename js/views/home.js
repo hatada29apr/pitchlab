@@ -8,6 +8,7 @@ import { bodyTable, bodyOn, bodyZ } from './common.js';
 import { getVars } from '../state.js';
 import { renderCompact } from './lab.js';
 import { VELO_LABEL } from '../seed.js';
+import { homeCompCard } from './comp.js';
 
 // 直近の球速セッション（マウンド優先）と、その 4 週前に最も近いセッション
 export function latestVelo(mode) {
@@ -70,11 +71,13 @@ export function view(root) {
       ${body ? bodyTable(body.parts, { two: true }) : '<p class="empty">今日はまだ入力がありません</p>'}
       <a class="row link" href="#/comp" id="h-comp"><span><b>体組成の推移と目標</b><br><span class="muted small">体重・体脂肪率・除脂肪量・FFMI のグラフ</span></span><span class="muted">›</span></a>
       ${z ? `<div class="note">${easy ? `${esc(z.label)} ${z.x} は${zw}（直前28日・${gl('n')} = ${z.n}と比べた${gl('zスコア')}）` : `${esc(z.label)} ${z.x} は、直前28日（${z.n}件）の平均から ${fmtSigned(z.z)} SD`}</div>` : ''}</div>
+    ${homeCompCard()}
     <div class="card"><div class="hd"><b>${gl('sRPE')} 28日</b><em>${easy ? '時間×RPE（AU）' : 'sRPE'}</em></div>
       ${sv ? timeChart({ h: 110, labels: d28.map(shortDate), bars: L, lines: [{ d: d28.map(d => (idx.has(d) && e7[idx.get(d)].warm ? e7[idx.get(d)].v : null)), c: 'var(--brand)' }, { d: d28.map(d => (idx.has(d) && e28[idx.get(d)].warm ? e28[idx.get(d)].v : null)), c: 'var(--ink2)', dash: 1 }], unit: 'AU', dec: 0 }) + `<div class="legend"><span><i class="sq" style="--cc:var(--c1)"></i>日</span><span><i style="--cc:var(--brand)"></i>${gl('急性負荷', '急性負荷（7日平均）')}</span><span><i style="--cc:var(--ink2)"></i>${gl('慢性負荷', '慢性負荷（28日平均）')}（点線）</span></div>` : '<p class="empty">練習時間と RPE を入れると、ここに sRPE が出ます</p>'}
     </div>
     ${pins.map(p => `<div class="card pin"><div class="hd"><b>${icon('pin', 'sm')} ${esc(p.name)}</b><a class="em" href="#/lab?v=${encodeURIComponent(p.id)}">開く</a></div>${renderCompact(p.cfg)}</div>`).join('')}
     <div class="btnrow"><a class="btn" href="${dayHref(t)}" id="go-today">今日を記録</a>${easy ? '' : `<a class="btn2" href="#/body/${t}/post">体の状態</a>`}</div>
   </div>`;
+  root.querySelector('#h-compk')?.addEventListener('click', async e => { const b = e.target.closest('[data-hk]'); if (!b) return; await setKV('homeComp', b.dataset.hk); dispatchEvent(new Event('pl:rerender')); });
   root.querySelector('#h-tour-x')?.addEventListener('click', async () => { await setKV('tour', { ...(KV.tour || {}), closed: true }); dispatchEvent(new Event('pl:rerender')); });
 }

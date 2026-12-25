@@ -1,4 +1,4 @@
-import { S, put, putMany, del, delWhere, uid, catById } from '../db.js';
+import { S, put, putMany, del, delWhere, uid, catById, setKV } from '../db.js';
 import { gl, glText } from '../glossary.js';
 import { esc, nav, icon, sheet, confirmSheet, toast, COLORS } from '../ui.js';
 import { TYPES, PARTS, SLOTS, SEED_MENUS } from '../seed.js';
@@ -20,7 +20,7 @@ export function view(root) {
         <a class="row link" href="#/settings"><span><b>設定とバックアップ</b><br><span class="muted small">身長・投球側・表示・記録の書き出し</span></span><span class="muted">›</span></a></div>
       <p class="note">下は練習${gl('メニュー')}の一覧です。名前を押すと変えられます。「＋ メニューを追加」で増やせます。</p>` : ''}
       <div class="card edge" id="mn-sets"><div class="hd"><b>メニューセット</b><span class="muted small">よくやる組み合わせ</span></div>
-        ${msets().map(s => `<button class="row link" data-eset="${s.id}"><span><b>${esc(s.name)}</b><br><span class="muted small">${esc(s.menuIds.map(id => S.menus.find(m => m.id === id)?.name).filter(Boolean).join('・') || '（メニューなし）')}</span></span><span class="muted">›</span></button>`).join('') || '<p class="note">例：Aセット＝スクワット・ベンチプレス・プランク・ラン。作っておくと、記録の画面で選ぶだけでメニューが並び、重さと回数を入れるだけになります。</p>'}
+        ${msets().map((s, i, a) => `<div class="row mprow"><button class="link grow" data-eset="${s.id}"><span><b>${esc(s.name)}</b><br><span class="muted small">${esc(s.menuIds.map(id => S.menus.find(m => m.id === id)?.name).filter(Boolean).join('・') || '（メニューなし）')}</span></span><span class="edhint">編集 ›</span></button>${a.length > 1 ? `<button class="iconbtn sm" data-smove="${i},-1" aria-label="上へ" ${i ? '' : 'disabled'}>${icon('up')}</button><button class="iconbtn sm" data-smove="${i},1" aria-label="下へ" ${i < a.length - 1 ? '' : 'disabled'}>${icon('down')}</button>` : ''}</div>`).join('') || '<p class="note">例：Aセット＝スクワット・ベンチプレス・プランク・ラン。作っておくと、記録の画面で選ぶだけでメニューが並び、重さと回数を入れるだけになります。</p>'}
         <button class="btn2 mt" id="mn-addset">＋ セットを作る</button></div>
       <p class="note" id="mn-hint">☆ を押すと ★ よく使う になり、メニューを選ぶときに上に出ます。名前を押すと、名前の変更・非表示・削除ができます（初めから入っているメニューも同じ）。</p>
       <div class="btnrow"><button class="btn2 ${editMode ? 'on' : ''}" id="mn-edit">${editMode ? '並べ替えを終える' : '並べ替え'}</button><button class="btn2" id="mn-addcat">＋ 大分類</button></div>
@@ -34,7 +34,7 @@ export function view(root) {
     root.querySelector('#mn-edit').onclick = () => { editMode = !editMode; render(); };
     root.querySelector('#mn-addcat').onclick = () => editCat(null).then(render);
     root.querySelector('#mn-addset').onclick = () => editSet(null).then(render);
-    root.querySelector('#mn-sets').addEventListener('click', e => { const b = e.target.closest('[data-eset]'); if (b) editSet(msets().find(s => s.id === b.dataset.eset)).then(render); });
+    root.querySelector('#mn-sets').addEventListener('click', async e => { const mv = e.target.closest('[data-smove]'); if (mv) { const [i, d] = mv.dataset.smove.split(',').map(Number), a = [...msets()], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; await setKV('msets', a); render(); return; } const b = e.target.closest('[data-eset]'); if (b) editSet(msets().find(s => s.id === b.dataset.eset)).then(render); });
     root.querySelector('.body').addEventListener('click', async e => {
       const f = e.target.closest('[data-fav]'); if (f) { const on = await toggleFav(f.dataset.fav); toast(on ? '★ よく使うに入れました。選ぶ一覧の上に出ます' : '★ を外しました'); render(); return; }
       const t = e.target.closest('[data-ecat],[data-emenu],[data-addm],[data-cmove],[data-mmove]'); if (!t) return;
