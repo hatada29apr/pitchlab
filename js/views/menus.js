@@ -13,7 +13,7 @@ export function view(root) {
     if (document.body.dataset.view !== 'menus') return; // シートや保存を待つ間に別の画面へ移った
     root.innerHTML = `${nav('Menu', '大分類とメニュー', `<a class="iconbtn" href="#/help/menus" aria-label="この画面の使い方" id="go-help">${icon('help')}</a><a class="iconbtn" href="#/settings" aria-label="設定" id="go-settings">${icon('gear')}</a>`)}
     <div class="body">
-      <div class="modeline"><span class="cap">モード</span><div class="seg" id="mn-mode"><button data-mode="easy" class="${isEasy() ? 'on' : ''}">かんたん</button><button data-mode="pro" class="${isEasy() ? '' : 'on'}">プロ</button></div><a class="em" href="#/settings/easy">項目を選ぶ</a></div>
+      <div class="modeline"><span class="cap">モード</span><div class="seg" id="mn-mode"><button data-mode="easy" class="${isEasy() ? 'on' : ''}">かんたん</button><button data-mode="pro" class="${isEasy() ? '' : 'on'}">プロ</button></div></div>
       <a class="card edge guidecard" href="#/help" id="mn-help"><span class="disp">GUIDE</span><b>使い方ガイド</b><span class="muted small">記録のしかたと、分析の読み方を画像で</span></a>
       ${isEasy() ? `<div class="card" id="mn-custom"><div class="hd"><b>自分用に変える</b></div>
         <a class="row link" href="#/settings/easy" id="mn-items"><span><b>かんたん記録に出す項目を選ぶ</b><br><span class="muted small">肩・肘の張り、睡眠、球速、体重などを足す／外す</span></span><span class="muted">›</span></a>

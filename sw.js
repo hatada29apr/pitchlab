@@ -1,5 +1,5 @@
 // オフライン用。版を上げるとキャッシュが入れ替わる（js/version.js と一致させる）。
-const CACHE = 'pitchlab-1.9.0';
+const CACHE = 'pitchlab-1.10.0';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/glossary.js', 'js/calc.js', 'js/charts.js', 'js/db.js', 'js/demo.js', 'js/seed.js', 'js/state.js', 'js/ui.js', 'js/vars.js', 'js/version.js',

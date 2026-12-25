@@ -78,7 +78,7 @@ h1,h3{margin:0}
 .kpis>a,.kpis>div{background:var(--surf);padding:9px 10px;display:block;min-width:0}
 .kpis .v{font-size:34px;line-height:1;white-space:nowrap}
 .kpis .v small{font-size:12px;color:var(--ink2);margin-left:2px;font-family:system-ui,sans-serif;font-weight:600}
-.kpis .d{font-size:11px;color:var(--good);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpis .d{font-size:11px;color:var(--good);font-weight:700;line-height:1.35}
 .kpis .d.n{color:var(--ink2)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--grid);font-size:13px;width:100%;text-align:left}
 .row:last-child{border-bottom:0}
@@ -413,3 +413,13 @@ html[data-theme=dark] .star.on{color:#f2b630}
 .tblwrap{overflow-x:auto}
 #cp-span{margin:4px 0}
 
+
+/* ホーム：今日の記録・出すものを選ぶ */
+.tdgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.tdgrid .td{display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--axis);background:var(--surf2);color:var(--ink2);text-decoration:none;min-height:44px}
+.tdgrid .td b{font-size:14px;color:var(--ink2)}
+.tdgrid .td.ok{background:var(--surf);border-color:var(--ring)}
+.tdgrid .td.ok b{color:var(--ink)}
+.hlrow{display:flex;align-items:center;gap:4px}
+.hlrow .grow{flex:1;min-width:0}
+#h-custom{margin-top:4px}

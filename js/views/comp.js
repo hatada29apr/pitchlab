@@ -45,7 +45,7 @@ export function compChart(W, k) {
 // ホームに出す1枚（kv.homeComp。'off' で出さない）
 export function homeCompCard() {
   const k = KV.homeComp || 'ffmi'; if (k === 'off') return '';
-  const rows = compRows(); if (!rows.length) return '';
+  const rows = compRows(); if (!rows.length) return '<div class="card" id="h-compc"><div class="hd"><b>体組成グラフ</b></div><p class="empty">体重・体脂肪率を記録すると、ここに推移が出ます</p><a class="em" href="#/comp">推移と目標を見る ›</a></div>';
   let W = weekly(rows, 91); if (!W.inSpan.length) W = weekly(rows, null); // 最近3か月に無ければ全期間
   return `<div class="card" id="h-compc">${compChart(W, k)}
     <div class="seg sm mt" id="h-compk">${METRICS.map(([m, l]) => `<button data-hk="${m}" class="${m === k ? 'on' : ''}">${l}</button>`).join('')}</div>
