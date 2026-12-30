@@ -47,7 +47,7 @@ export function view(root, params) {
     </div>
 
     <div class="card"><div class="hd"><b>可動域</b><a class="em" href="#/rom/new/${ds}" id="d-rom">＋ 測定</a></div>
-      ${roms.map(r => { const dv = romDerived(r.v); return `<a class="row link" href="#/rom/${r.id}"><span>${r.method === 'self' ? 'セルフ' : '他動・補助あり'}</span><span class="num muted">TRM ${dv.trmT ?? '—'} / ${dv.trmN ?? '—'} ・ GIRD ${dv.gird ?? '—'}</span></a>`; }).join('') || '<p class="empty">記録なし</p>'}
+      ${roms.map(r => { const dv = romDerived(r.v, r.src); return `<a class="row link" href="#/rom/${r.id}"><span>${r.method === 'self' ? 'セルフ' : '他動・補助あり'}</span><span class="num muted">TRM ${dv.trmT ?? '—'} / ${dv.trmN ?? '—'} ・ GIRD ${dv.gird ?? '—'}</span></a>`; }).join('') || '<p class="empty">記録なし</p>'}
     </div>
 
     <div class="card"><div class="hd"><b>成果</b></div>

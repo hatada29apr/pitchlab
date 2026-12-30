@@ -41,15 +41,21 @@ function summarizeSets(sets) {
 }
 
 // ---------------------------------------------------------------- ROM の派生値
-export function romDerived(v = {}) {
-  const g = (k, s) => (isNum(v[k]?.[s]) ? v[k][s] : null);
+// v1.11 で測る姿勢・器具の説明を変えた項目。それより前の記録（pv が無い）は別の測り方として扱う。re=前の記録を開いて測り直した値
+const ROM_CHANGED = ['flex', 'elbExt', 'hipIR', 'hipER', 'ankle'];
+export const romGen = (r, key, side) => (ROM_CHANGED.includes(key) && !(r.pv >= 2) && !r.re?.[key]?.[side] ? 1 : 2);
+// 写真で測った値とそれ以外は引き算・足し算しない（src を渡す）
+export function romDerived(v = {}, src = {}) {
+  const g = (k, s) => (isNum(v[k]?.[s]) ? v[k][s] : null), ph = (k, s) => src?.[k]?.[s] === 'photo', K = [['shER', 'T'], ['shER', 'N'], ['shIR', 'T'], ['shIR', 'N']];
+  const same = (...ix) => new Set(ix.map(i => ph(...K[i]))).size === 1, has = K.filter(k => g(...k) !== null), mixed = new Set(has.map(k => ph(...k))).size > 1;
   const erT = g('shER', 'T'), erN = g('shER', 'N'), irT = g('shIR', 'T'), irN = g('shIR', 'N');
-  const trmT = isNum(erT) && isNum(irT) ? erT + irT : null, trmN = isNum(erN) && isNum(irN) ? erN + irN : null;
+  const trmT = isNum(erT) && isNum(irT) && same(0, 2) ? erT + irT : null, trmN = isNum(erN) && isNum(irN) && same(1, 3) ? erN + irN : null;
   return {
     trmT, trmN,
-    trmDiff: isNum(trmT) && isNum(trmN) ? trmT - trmN : null,
-    gird: isNum(irT) && isNum(irN) ? irN - irT : null,
-    erg: isNum(erT) && isNum(erN) ? erT - erN : null,
+    trmDiff: isNum(trmT) && isNum(trmN) && same(0, 1) ? trmT - trmN : null,
+    gird: isNum(irT) && isNum(irN) && same(2, 3) ? irN - irT : null,
+    erg: isNum(erT) && isNum(erN) && same(0, 1) ? erT - erN : null,
+    mixed,
   };
 }
 
@@ -142,15 +148,17 @@ export function buildVars(data, opt = {}) {
   V('R:fat', '体脂肪率', 'R', '%', 'mean', '体組成', fp);
   V('R:ffm', '除脂肪量', 'R', 'kg', 'mean', '体組成', fm);
   V('R:ffmi', 'FFMI', 'R', 'kg/m²', 'mean', '体組成', fi);
-  for (const [meth, ml] of [['p', '他動'], ['s', 'セルフ']]) {
-    const recs = rom.filter(r => (r.method === 'self' ? 's' : 'p') === meth);
+  // pp・sp=写真で測った値、po=v1.10 までの測り方（姿勢を変えた項目だけ）
+  for (const [meth, ml] of [['p', '他動'], ['s', 'セルフ'], ['pp', '他動・写真'], ['sp', 'セルフ・写真'], ['po', '他動・以前の測り方']]) {
+    const recs = rom.filter(r => (r.method === 'self' ? 's' : 'p') === meth[0]), photo = meth[1] === 'p', old = meth[1] === 'o';
+    const use = (r, k, s) => isNum(r.v?.[k]?.[s]) && (r.src?.[k]?.[s] === 'photo') === photo && (romGen(r, k, s) === 1) === old;
     for (const it of ROM_ITEMS) for (const [si, sl] of [[0, 'T'], [1, 'N']]) {
       const side = it.sides === 'LP' ? (si ? 'P' : 'L') : sl, m = new Map();
-      for (const r of recs) if (isNum(r.v?.[it.key]?.[side])) m.set(r.date, r.v[it.key][side]);
+      for (const r of recs) if (use(r, it.key, side)) m.set(r.date, r.v[it.key][side]);
       V(`R:rom:${meth}:${it.key}:${side}`, `${it.label.replace(/（.*）/, '')} ${SIDE_LABEL[it.sides][si]}（${ml}）`, 'R', '°', 'mean', `可動域（${ml}）`, m);
     }
     for (const [k, l] of [['trmT', 'TRM 投球側'], ['trmN', 'TRM 反対側'], ['trmDiff', 'TRM 左右差'], ['gird', 'GIRD'], ['erg', 'ER 増加量']]) {
-      const m = new Map(); for (const r of recs) { const x = romDerived(r.v)[k]; if (isNum(x)) m.set(r.date, x); }
+      const m = new Map(); for (const r of recs) { const v = {}; for (const kk of ['shER', 'shIR']) for (const s of ['T', 'N']) if (use(r, kk, s)) (v[kk] = v[kk] || {})[s] = r.v[kk][s]; const x = romDerived(v)[k]; if (isNum(x)) m.set(r.date, x); }
       V(`R:rom:${meth}:${k}`, `${l}（${ml}）`, 'R', '°', 'mean', `可動域（${ml}）`, m);
     }
   }

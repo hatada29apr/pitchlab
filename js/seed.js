@@ -23,30 +23,22 @@ export const TIMING_LABEL = Object.fromEntries(TIMINGS);
 // カテゴリの色の枠（dataviz の検査済みパレット順。6・7 は追加用）
 export const SLOTS = 7;
 
-// 可動域の項目。sides: TN=投球側/反対側、LP=踏込脚/軸脚。self=セルフ測定でも使う
+// 可動域の項目。sides: TN=投球側/反対側、LP=踏込脚/軸脚。self=セルフ測定でも使う、only=その測定法だけ。測り方は romguide.js
 export const ROM_ITEMS = [
-  { key: 'shER', label: '肩 外旋（外転90°）', sides: 'TN', self: true,
-    how: '仰向けで肩を90°横に上げ、肘を90°に曲げる。補助者が肩の前を押さえ（肩甲骨を固定）、前腕を後ろへ倒す。スマホ（傾斜計）を前腕に当て、肩甲骨が動き出す手前で読む。' },
-  { key: 'shIR', label: '肩 内旋（外転90°）', sides: 'TN', self: true,
-    how: '外旋と同じ肢位で前腕を前へ倒す。肩の前が浮き上がる手前で止めて読む。' },
-  { key: 'hAdd', label: '肩 水平内転', sides: 'TN',
-    how: '仰向けで肩を90°前に上げ、上腕を胸の側へ倒す。補助者が肩甲骨の外縁を押さえ、肩甲骨が動き始めたら止める。' },
-  { key: 'flex', label: '肩 屈曲', sides: 'TN',
-    how: '仰向けで腕を頭の方へ上げる。腰が反らないよう、肋骨が浮かない範囲で止める。' },
-  { key: 'elbExt', label: '肘 伸展（不足は＋）', sides: 'TN',
-    how: '仰向けで前腕を回外し、肘を伸ばす。伸びきらない角度を＋、反りすぎる角度を−で記録する。' },
-  { key: 'hipIR', label: '股 内旋', sides: 'LP',
-    how: '仰向けで股・膝を90°に曲げる。骨盤を押さえ、下腿を外側へ倒す（股関節は内旋する）。スマホを脛に当てる。' },
-  { key: 'hipER', label: '股 外旋', sides: 'LP',
-    how: '内旋と同じ肢位で下腿を内側へ倒す。' },
-  { key: 'thor', label: '胸椎 回旋', sides: 'TN',
-    how: '座って膝の間にボールを挟み、胸の前で棒を持つ。骨盤を動かさずに上体を回す。「投球側へ回す」を投球側として記録する。ぶれが大きい（10〜15°）ので小さな変化は判断しない。' },
-  { key: 'ankle', label: '足 背屈（荷重位）', sides: 'LP',
-    how: '壁に向かってランジし、踵を浮かさずに膝を前へ出す。スマホを踵の後ろの決めた位置に当てて読む。' },
+  { key: 'shER', label: '肩 外旋（外転90°）', sides: 'TN', self: true },
+  { key: 'shIR', label: '肩 内旋（外転90°）', sides: 'TN', self: true },
+  { key: 'hAdd', label: '肩 水平内転', sides: 'TN' },
+  { key: 'flex', label: '肩 屈曲', sides: 'TN' },
+  { key: 'elbExt', label: '肘 伸展（不足は＋）', sides: 'TN' },
+  { key: 'hipIR', label: '股 内旋', sides: 'LP' },
+  { key: 'hipER', label: '股 外旋', sides: 'LP' },
+  { key: 'hipIRs', label: '股 内旋（座って）', sides: 'LP', self: true, only: 'self' },
+  { key: 'thor', label: '胸椎 回旋', sides: 'TN' },
+  { key: 'ankle', label: '足 背屈（荷重位）', sides: 'LP' },
 ];
 export const ROM_BY_KEY = Object.fromEntries(ROM_ITEMS.map(r => [r.key, r]));
 export const SIDE_LABEL = { TN: ['投球側', '反対側'], LP: ['踏込脚', '軸脚'] };
-export const ROM_COMMON = '毎回、同じ機器・同じ時間帯・同じ準備運動の条件で、左右を2〜3回測って平均を入れる。他動（補助あり）とセルフは別の系列として扱い、混ぜない。';
+export const ROM_COMMON = '毎回、同じ機器・同じ時間帯・同じ準備運動の条件で、左右を2〜3回測って平均を入れる。他動（補助あり）とセルフ、写真とそれ以外は別の系列として扱い、混ぜない。痛みが出たら中止する。';
 
 // 球速の測定種別
 export const VELO_MODES = [['mound', 'マウンド'], ['pulldown', 'プルダウン'], ['plyo', 'プライオ']];

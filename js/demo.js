@@ -41,7 +41,7 @@ export async function addDemo(days = 140) {
       wt += 0.09 + 0.1 * N(); fat = Math.max(10, fat - 0.05 + 0.15 * N());
       out.body.push({ id: `${d}|am`, date: d, timing: 'am', demo: true, weight: +wt.toFixed(1), fat: +fat.toFixed(1), parts: { whole: { f: c(f0 - 1 + N() * 0.6), t: c(f0 - 1.2 + N() * 0.6), p: 0 }, elbow: { f: c(f0 - 0.8 + N() * 0.6), t: c(f0 - 1 + N() * 0.6), p: 0 }, shoulder: { f: c(f0 - 0.8 + N() * 0.6), t: c(f0 - 1 + N() * 0.6), p: 0 } } });
       const erT = Math.round(114 + 4 * prog + 2 * N()), erN = Math.round(106 + 1.5 * N()), irT = Math.round(54 - 1.2 * Math.max(0, f0 - 2) + 2 * N()), irN = Math.round(63 + 1.5 * N());
-      out.rom.push({ id: `demo-r${i}`, date: d, method: 'passive', hrs: 40, stretch: 'pre', pain: 0, demo: true, ts: i, v: { shER: { T: erT, N: erN }, shIR: { T: irT, N: irN }, hAdd: { T: Math.round(38 + 2 * N()), N: Math.round(44 + 2 * N()) }, hipIR: { L: Math.round(36 + 2 * N()), P: Math.round(39 + 2 * N()) }, hipER: { L: Math.round(44 + 2 * N()), P: Math.round(46 + 2 * N()) }, ankle: { L: Math.round(40 + 1.5 * N()), P: Math.round(41 + 1.5 * N()) } } });
+      out.rom.push({ id: `demo-r${i}`, date: d, method: 'passive', pv: 2, hrs: 40, stretch: 'pre', pain: 0, demo: true, ts: i, v: { shER: { T: erT, N: erN }, shIR: { T: irT, N: irN }, hAdd: { T: Math.round(38 + 2 * N()), N: Math.round(44 + 2 * N()) }, hipIR: { L: Math.round(36 + 2 * N()), P: Math.round(39 + 2 * N()) }, hipER: { L: Math.round(44 + 2 * N()), P: Math.round(46 + 2 * N()) }, ankle: { L: Math.round(40 + 1.5 * N()), P: Math.round(41 + 1.5 * N()) } } });
     }
     if (dow === 4) {
       const sqe = e1rm(Math.round(sq / 2.5) * 2.5, 5), avg = 128.2 + 0.045 * i + 0.05 * (sqe - 116) - 0.35 * Math.max(0, f0 - 2) + 0.55 * N();
