@@ -30,7 +30,16 @@ const plane=(o,u,v,nu,nv,s)=>({o,u,v,nu,nv,s});
 function ik(h,a,l1,l2,front){let D=sub(a,h),d=len(D),z=Math.max(1,d/(l1+l2-.3));l1*=z;l2*=z;const m=(l1*l1-l2*l2+d*d)/(2*d),q=Math.sqrt(Math.max(0,l1*l1-m*m)),u=nrm(D),f=nrm(sub(front,mul(u,dot(front,u))));return add(add(h,u,m),f,q);}
 const lying=v=>[-v[1],v[2],v[0]],upright=v=>[v[2],v[1],v[0]];
 
-/* 各場面。a=角度（度）、o=選択（外旋/内旋など） */
+// 器具・椅子・立ち姿の部品
+const box=(c,l,w,n,L,W,T,k)=>phone(c,l,w,n,L,W,T).map(q=>({...q,k}));
+const tube=(a,b,r,k,front=F)=>{const n=Math.max(2,Math.round(len(sub(b,a))/5));return limb(a,b,Array.from({length:n+1},(_,i)=>[i/n,r,r]),front,k,8);};
+const stool=()=>loft([-46,-36,-26,-16,-9.6].map((y,i)=>({c:[0,y,-1],u:R,v:F,a:i>2?20:17,b:i>2?17:14})),{k:'prop',n:20});
+const sitLegs=()=>[...leg([9,0,0],[9,0,42],[9,-40,42],H,F,'body'),...leg([-9,0,0],[-9,0,42],[-9,-40,42],H,F,'body')];
+const standLegs=()=>[...leg([9,-2,0],[10,-44,0],[11,-85,-3],F,F,'body'),...leg([-9,-2,0],[-10,-44,0],[-11,-85,-3],F,F,'body')];
+const standFloor=()=>plane([-50,-92,-40],R,F,10,8,10);
+const legIK=(h,a,k,toe=F)=>{const K=ik(h,a,42,41,F);return leg(h,K,a,F,toe,k);};
+
+/* 各場面。a=角度（度）、o=選択（外旋/内旋など）。still=動かすつまみの無い、手順を切り替える図（say=手順の文） */
 export const SC={
   sh:{title:'肩の外旋・内旋（外転90°）',opts:['外旋','内旋'],map:lying,min:0,max:[75,45],c:[-46,12,26],zoom:2.75,
     views:[['ななめ',32,28],['真横',0,3],['真上',0,89]],
@@ -78,29 +87,70 @@ export const SC={
     views:[['ななめ',-52,12],['真横',0,3]],
     build(a,o){const g=rad(o?-a:a),S=[18,48,0],E=[47,48,0],d=[0,Math.sin(g),Math.cos(g)],p=[0,-Math.cos(g),Math.sin(g)],W=add(E,d,25);
       return{q:[...trunk(),...restArm([0,0,0],-1),...arm(S,E,W,d,p,neg(R),'limb'),...leg([9,-2,0],[9,-44,0],[9,-84,-2],F,F,'body'),...leg([-9,-2,0],[-9,-44,0],[-9,-84,-2],F,F,'body'),...phone(add(add(W,d,8),p,2.4),d,R,p)],
-      wall:plane([-40,-92,-12.5],R,H,6,18,10),hold:[],arc:{c:E,z:F,d,r:34},lab:[[add(E,F,48),'0°（床と平行）','ang'],[add(E,nrm(add(F,d)),42),`${SC.shs.opts[o]} ${a}°`,'ang',[-20,o?26:-20]],[add(add(W,d,9),p,3),'スマホ','ink',[-58,o?-40:34]]]};}}
+      wall:plane([-40,-92,-12.5],R,H,6,18,10),hold:[],arc:{c:E,z:F,d,r:34},lab:[[add(E,F,48),'0°（床と平行）','ang'],[add(E,nrm(add(F,d)),42),`${SC.shs.opts[o]} ${a}°`,'ang',[-20,o?26:-20]],[add(add(W,d,9),p,3),'スマホ','ink',[-58,o?-40:34]]]};}},
+  scap:{title:'肩甲骨の上方回旋',still:1,opts:['腕を下げる','60°','90°','120°'],min:0,max:[4,14,24,36],map:upright,c:[0,42,14],zoom:2.15,views:[['後ろ',90,3],['ななめ後ろ',62,14]],
+    say:['普段の姿勢で立ち、腕を下ろした位置で測る。','棒などで腕の高さを60°に決めて止める。','腕を90°で止めて測る。','腕を120°で止めて測る。'],
+    build(a,o){const el=[0,60,90,120][o],g=rad(el),S=[18.5,48,0],u=nrm([Math.sin(g)+(el?0:.12),-Math.cos(g),0]),n=[-Math.cos(g),-Math.sin(g),0],E=add(S,u,29),W=add(E,u,25),t=rad(a)-Math.atan2(2,14),z=-12.6,rot=(x,y)=>[10+x*Math.cos(t)-y*Math.sin(t),40+x*Math.sin(t)+y*Math.cos(t),z];
+      const M=rot(-5,3),A=rot(9,5),I=rot(-3,-12),d=nrm(sub(A,M)),up=nrm(crs(neg(F),d)),mid=mix(M,A,.5),q=[...trunk(),...restArm([0,0,0],-1),...limb(S,E,UA,F,'limb'),...ball(E,4.1,'limb'),...limb(E,W,FA,n,'limb'),...hand(W,u,n,F,'limb'),...standLegs()];
+      const P=[M,A,rot(8,1),I];q.push({p:P,in:[10,40,0],k:'bone'},...tube(add(M,F,-1),add(A,F,-1),1,'cuff'),...box(add(add(mid,F,-3),up,3.2),d,F,up,15,4,3.4,'phone'));
+      if(el)q.push(...tube([W[0]+5,-92,0],[W[0]+5,W[1]-3+(el===60?-4:0),0],1.3,'prop'));
+      return{q,lines:[],floor:standFloor(),arc:{c:add(M,F,-2),z:R,d,r:33},lab:[[add(add(A,F,-4),up,5),'傾斜計','ink',[-74,64]],[M,'肩甲骨の付け根側','brand',[-70,-22]],[add(A,F,-2),'肩の先端の後ろ外側','brand',[38,-84]],[add(add(M,R,27),F,-2),'この傾きを読む','ang',[60,52]],...(el?[[[W[0]+5,W[1]-22,0],'高さを決める棒','ink',[-30,40]]]:[])]};}},
+  chest:{title:'胸郭の広がり',still:1,opts:['息を吐ききる','いっぱいに吸う'],min:0,max:[0,0],map:upright,c:[0,34,0],zoom:2.7,views:[['正面',-90,4],['ななめ',-55,18]],
+    say:['腕を横に下ろして立ち、息を吐ききって止める。みぞおちの上の骨の先（剣状突起）の高さで、床と平行に布メジャーを巻く。肌がへこむほど締めない。','いっぱいに吸って止め、同じ高さで測る。「吸ったとき − 吐いたとき」が胸郭の広がり。'],
+    build(a,o){const k=y=>1+(o?.075:0)*Math.max(0,1-Math.abs(y-34)/22),wr=q=>({...q,p:q.p.map(v=>[v[0]*k(v[1]),v[1],v[2]*k(v[1])])}),s=k(32),w=o?1.5:0;
+      const ring=loft([30.8,33.2].map(y=>({c:[0,y,0],u:R,v:F,a:16.3*s+.5,b:11.4*s+.5})),{k:'cuff',n:28}).filter(q=>!q.cap);
+      return{q:[...trunk().map(wr),...ring,...[-1,1].flatMap(m=>arm([m*(18+w),48,0],[m*(25+w),20,-2],[m*(27+w),-4,3],nrm([0,-1,.12]),[-m,0,0],F,'body')),...standLegs()],lines:o?[{a:[-5,42,14],b:[-17,42,17],k:'ang',head:1,w:3},{a:[5,42,14],b:[17,42,17],k:'ang',head:1,w:3}]:[],lab:[[[0,32,12],'剣状突起の高さ','brand',[0,56]],[[-13,32,9],'床と平行','ink',[70,26]]]};}},
+  er:{title:'肩の外旋筋力',still:1,opts:['① 座り方','② つなぎ方','③ 引く','✕ 間違い例'],min:0,max:[0,0,0,0],map:upright,c:[12,27,-6],zoom:2.42,
+    views:[['ななめ',-58,24],['正面',-90,6],['真上',-90,86]],
+    say:['椅子に座り、肘を体の横につけて90°に曲げる。前腕は床と平行、親指が上。肘と体の間に小さなタオルを挟む。',
+      '手首のすぐ手前にベルトを巻く。体の内側に向けて「ベルト → はかり → ひも → 動かない柱」の順につなぐ。ひもは床と平行で、前腕に直角。',
+      '肘を体につけたまま、手を外へ引く。腕はほとんど動かず、ひもが張ってはかりに数字が出る。その最大値を記録する。',
+      '肘が体から離れる、ひもが斜めになる、体をひねって引く。どれも数字が変わるので、やり直す。'],
+    build(a,o){const bad=o===3,g=rad(36),S=[18,48,0],E=bad?add(S,[Math.sin(g),-Math.cos(g),0],29):[20.5,19.3,0],W=add(E,F,25),C=add(E,F,21.5),q=[...trunk(),...restArm([0,0,0],-1),...arm(S,E,W,F,neg(R),H,'limb'),...sitLegs(),...stool()],lab=[],lines=[];
+      if(!bad)q.push(...box([14.9,27.5,1],H,F,R,10,9,2.4,'towel'));
+      if(o>0){const A=[-62,bad?58:C[1],C[2]],d=nrm(sub(A,C)),n=nrm(crs(d,F)),s1=add(C,d,30),s2=add(C,d,42);
+        q.push(...limb(add(C,F,-2.2),add(C,F,2.2),[[0,4.5,4.5],[1,4.5,4.5]],H,'cuff',14),...tube(add(C,d,4),s1,.75,'strap'),...tube(s2,A,.75,'strap'),...box(add(C,d,36),d,n,F,12,8,3.4,'phone'),...tube([-64,-46,C[2]],[-64,78,C[2]],2.4,'prop'));
+        if(o===1)lab.push([C,'手首のベルト','brand',[-40,42]],[add(add(C,d,36),n,-3),'吊りはかり','ink',[0,40]],[add(C,d,58),'伸びないひも','ink',[4,-34]],[[-64,66,C[2]],'動かない柱','ink',[-42,-14]]);
+        if(o===2){lines.push({a:add(W,R,6),b:add(W,R,30),k:'brand',head:1,w:5});lab.push([add(W,R,20),'外へ引く','brand',[-6,34]],[add(add(C,d,36),n,-3),'最大値を読む','ink',[0,42]],[E,'肘は体につけたまま','ink',[-34,-70]]);}
+        if(bad)lab.push([E,'✕ 肘が離れている','brand',[-20,66]],[add(C,d,60),'✕ ひもが斜め','brand',[10,-40]]);}
+      else lab.push([[15.5,31,5],'タオルを挟む','ink',[-66,-32]],[add(E,F,14),'前腕は床と平行','ink',[-34,66]],[W,'親指が上','ink',[54,30]],[E,'肘は90°','ang',[-40,-6]]);
+      return{q,lines,lab,floor:plane([-70,-47,-30],R,F,11,9,10),arc:null};}},
+  mb:{title:'回旋投げ',still:1,opts:['ためる','投げる'],min:0,max:[0,0],map:upright,c:[0,2,24],zoom:1.62,views:[['正面',-90,6],['ななめ',-62,18]],
+    say:['投げる方向に横向きで立つ。足は肩幅の1.5倍くらい。両手でボールを持ち、投げる方向と反対へひねる。','足を線から出さず、腰から順に回して遠くへ投げる。線からボールが最初に落ちた跡までの距離を測る。左右とも行う。'],
+    build(a,o){const T=rad(o?-50:45),lv=v=>Math.max(0,Math.min(1,(v[1]-4)/36)),tw=(p,k)=>{const g=T*k;return[p[0]*Math.cos(g)+p[2]*Math.sin(g),p[1],-p[0]*Math.sin(g)+p[2]*Math.cos(g)];},B=o?[-36,64,20]:[30,20,18],q=trunk().map(q=>({...q,p:q.p.map(v=>tw(v,lv(v))),in:tw(q.in,lv(q.in))}));
+      for(const s of[-1,1]){const S=tw([s*18,48,0],1),W=add(B,nrm(sub(add(S,H,-6),B)),9),E=ik(S,W,29,25,nrm([s*.4,-1,.2])),d=nrm(sub(B,W));q.push(...arm(S,E,W,d,nrm(sub(B,add(W,d,6))),H,'limb'));}
+      q.push(...ball(B,10,'cuff'),...legIK([9,-2,0],[27,-78,0],'body'),...legIK([-9,-2,0],[-27,-78,0],'body'));if(o)q.push(...ball([-108,-76,0],9,'cuff'));
+      return{c:o?[0,0,-36]:[0,0,0],q,floor:plane([-120,-86,-30],R,F,18,7,10),lines:[{a:[-36,-86,-30],b:[-36,-86,40],k:'ink',w:3},...(o?[{a:[-37,-86,24],b:[-108,-86,24],k:'ang',head:2,w:3}]:[])],lab:[[[-36,-86,38],'線','ink',[-4,22]],...(o?[[[-72,-86,24],'この距離（m）','ang',[0,-30]]]:[[[-36,30,0],'投げる方向 →','brand']])]};}},
+  bj:{title:'立ち幅跳び',still:1,opts:['構える','着地する'],min:0,max:[0,0],map:upright,c:[-8,40,0],zoom:1.8,views:[['真横',0,5],['ななめ',30,18]],
+    say:['つま先を線の手前にそろえる。腕を振って、両足で同時に踏み切る。','両足で着地して止まる。線から、近いほうのかかとまでを測る。手をついたり後ろへ倒れたりしたらやり直し。'],
+    build(a,o){const z=o?62:-82,hz=o?z-24:z-14,hy=o?56:62,le=rad(o?38:42),rx=v=>{const y=v[1],w=v[2];return[v[0],hy+y*Math.cos(le)-w*Math.sin(le),hz+y*Math.sin(le)+w*Math.cos(le)];},q=trunk().map(q=>({...q,p:q.p.map(rx),in:rx(q.in)}));
+      for(const s of[-1,1]){const S=rx([s*18,48,0]),u=nrm(o?[s*.05,-.1,1]:[s*.08,-.35,-1]),E=add(S,u,29),W=add(E,u,25);q.push(...arm(S,E,W,u,[-s,0,0],H,'body'),...legIK([s*9,hy-1,hz],[s*9,8,z],s>0?'limb':'body'));}
+      return{c:o?[14,46,0]:[-84,46,0],q,floor:plane([-30,0,-150],R,F,6,26,10),lines:[{a:[-30,0,-60],b:[30,0,-60],k:'ink',w:3},...(o?[{a:[24,0,-59],b:[24,0,z-7],k:'ang',head:2,w:3}]:[])],lab:[[[30,0,-60],'線','ink',[0,24]],...(o?[[[24,0,-8],'この距離（cm）','ang',[0,-30]],[[9,3,z-6],'近いほうのかかと','brand',[-30,46]]]:[[[9,3,z+18],'つま先は線の手前','brand',[56,34]]])]};}},
 };
 
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function draw(id){const s=SC[id],t=s.st,cv=s.cv,W=cv.clientWidth,Hh=cv.clientHeight,dp=Math.min(3,devicePixelRatio||1);if(!W)return;cv.width=W*dp;cv.height=Hh*dp;const x=cv.getContext('2d');x.scale(dp,dp);x.lineJoin='round';
-  const m=s.build(t.a,t.o),v=s.views[t.v]?.[3]||{},c0=v.c||s.c,zm=(v.zoom||s.zoom)*W/350,cy=Math.cos(rad(t.yaw)),sy=Math.sin(rad(t.yaw)),cp=Math.cos(rad(t.pit)),sp=Math.sin(rad(t.pit));
+  const m=s.build(t.a,t.o),v=s.views[t.v]?.[3]||{},c0=v.c||m.c||s.c,zm=(v.zoom||s.zoom)*W/350,cy=Math.cos(rad(t.yaw)),sy=Math.sin(rad(t.yaw)),cp=Math.cos(rad(t.pit)),sp=Math.sin(rad(t.pit));
   const pj=b=>{const w=s.map(b),X=w[0]-c0[0],Y=w[1]-c0[1],Z=w[2]-c0[2],x1=X*cy+Z*sy,z1=-X*sy+Z*cy,y2=Y*cp-z1*sp,z2=Y*sp+z1*cp,k=620/(620-z2)*zm;return[W/2+x1*k,Hh/2-y2*k,z2];};
-  const C={ink:css('--ink'),ang:css('--wf-ang'),brand:css('--brand'),brandTx:css('--brandTx'),grid:css('--grid'),stage:css('--wf-stage'),bodyL:css('--wf-bodyL'),limbL:css('--wf-limbL')},base={body:rgb(css('--wf-body')),limb:rgb(css('--wf-limb')),phone:rgb(css('--wf-phone')),hold:rgb(css('--brand')),prop:rgb(css('--wf-prop'))};
+  const C={ink:css('--ink'),ang:css('--wf-ang'),brand:css('--brand'),brandTx:css('--brandTx'),grid:css('--grid'),stage:css('--wf-stage'),bodyL:css('--wf-bodyL'),limbL:css('--wf-limbL')},base={body:rgb(css('--wf-body')),limb:rgb(css('--wf-limb')),phone:rgb(css('--wf-phone')),hold:rgb(css('--brand')),prop:rgb(css('--wf-prop')),strap:rgb(css('--wf-strap')),towel:rgb(css('--wf-towel')),bone:rgb(css('--wf-bone')),cuff:rgb(css('--brand'))};
   for(const g of [m.floor,m.wall]){if(!g)continue;x.strokeStyle=C.grid;x.lineWidth=1;x.beginPath();const ln=(a,b)=>{const p=pj(a),q=pj(b);x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);};
     for(let i=0;i<=g.nu;i++)ln(add(g.o,g.u,i*g.s),add(add(g.o,g.u,i*g.s),g.v,g.nv*g.s));for(let j=0;j<=Math.floor(g.nv);j++)ln(add(g.o,g.v,j*g.s),add(add(g.o,g.v,j*g.s),g.u,g.nu*g.s));x.stroke();}
   const qs=[];for(const q of m.q){const n=q.p.length,mid=mul(q.p.reduce((a,b)=>add(a,b),[0,0,0]),1/n);let nr=crs(sub(q.p[2],q.p[0]),sub(q.p[3%n],q.p[1]));if(q.cap)nr=sub(mid,q.in);if(dot(nr,sub(mid,q.in))<0)nr=neg(nr);
-    const P=q.p.map(pj),o0=pj(mid),o1=pj(add(mid,nrm(nr)));if(o1[2]-o0[2]<=0)continue;let k=q.k;if(k!=='phone'&&m.hold.some(([c,r])=>len(sub(mid,c))<r))k='hold';qs.push({P,z:o0[2],l:Math.min(1,o1[2]-o0[2]),k});}
-  qs.sort((a,b)=>a.z-b.z);for(const q of qs){const f=.62+.38*q.l;x.beginPath();q.P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=`rgb(${base[q.k].map(c=>Math.round(c*f))})`;x.fill();x.strokeStyle=q.k==='phone'?C.stage:q.k==='limb'?C.limbL:q.k==='hold'?C.stage:C.bodyL;x.lineWidth=q.k==='limb'?.8:.6;x.stroke();}
+    const P=q.p.map(pj),o0=pj(mid),o1=pj(add(mid,nrm(nr)));if(o1[2]-o0[2]<=0)continue;let k=q.k;if(k!=='phone'&&(m.hold||[]).some(([c,r])=>len(sub(mid,c))<r))k='hold';qs.push({P,z:o0[2],l:Math.min(1,o1[2]-o0[2]),k});}
+  qs.sort((a,b)=>a.z-b.z);for(const q of qs){const f=.62+.38*q.l;x.beginPath();q.P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=`rgb(${base[q.k].map(c=>Math.round(c*f))})`;x.fill();x.strokeStyle=['phone','cuff','strap'].includes(q.k)?C.stage:q.k==='limb'?C.limbL:q.k==='hold'?C.stage:C.bodyL;x.lineWidth=q.k==='limb'?.8:.6;x.stroke();}
   const A=m.arc,seg=(a,b,d)=>{const p=pj(a),q=pj(b);for(const[c,w]of[[C.stage,5],[C.ang,2.4]]){x.setLineDash(d);x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();}x.setLineDash([]);};
-  seg(A.c,add(A.c,A.z,A.r+10),[6,5]);seg(A.c,add(A.c,A.d,A.r+4),[]);
+  for(const l of m.lines||[]){const p=pj(l.a),q=pj(l.b),c=l.k==='ang'?C.ang:l.k==='brand'?C.brand:C.ink,w=l.w||3;for(const[cc,ww]of[[C.stage,w+3],[c,w]]){x.strokeStyle=cc;x.lineWidth=ww;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();}
+    const hd=(p,q)=>{const g=Math.atan2(q[1]-p[1],q[0]-p[0]),z=5+w*1.7;x.fillStyle=c;x.beginPath();x.moveTo(q[0]+z*.6*Math.cos(g),q[1]+z*.6*Math.sin(g));for(const b of[2.6,-2.6])x.lineTo(q[0]+z*Math.cos(g+b),q[1]+z*Math.sin(g+b));x.fill();};if(l.head)hd(p,q);if(l.head===2)hd(q,p);}
+  if(A){seg(A.c,add(A.c,A.z,A.r+10),[6,5]);seg(A.c,add(A.c,A.d,A.r+4),[]);
   const th=Math.acos(Math.max(-1,Math.min(1,dot(A.z,A.d))));if(th>.03){const e=nrm(sub(A.d,mul(A.z,dot(A.z,A.d)))),at=r=>pj(add(add(A.c,A.z,Math.cos(r)*A.r),e,Math.sin(r)*A.r)),ps=[...Array(25)].map((_,i)=>at(th*i/24));
     for(const[c,w]of[[C.stage,7],[C.ang,3.6]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();ps.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();}
     const p=ps[24],q=ps[21],g=Math.atan2(p[1]-q[1],p[0]-q[0]);if(th>.15){x.fillStyle=C.ang;x.beginPath();x.moveTo(p[0]+4*Math.cos(g),p[1]+4*Math.sin(g));for(const b of[2.6,-2.6])x.lineTo(p[0]+11*Math.cos(g+b),p[1]+11*Math.sin(g+b));x.fill();}}
+  }
   x.font='700 13px system-ui,"Yu Gothic UI",sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=5;x.strokeStyle=C.stage;
   const used=[];// 押さえる場所は、手前の面に隠れていない所だけを指す。全部隠れていれば文字も出さない
   const inP=(P,a,b)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>b)!==(P[j][1]>b)&&a<(P[j][0]-P[i][0])*(b-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c;};
   const seen=qs.flatMap((q,i)=>{if(q.k!=='hold')return[];const c=[0,1].map(d=>q.P.reduce((a,p)=>a+p[d],0)/q.P.length);return c[0]<0||c[0]>W||c[1]<0||c[1]>Hh||qs.slice(i+1).some(o=>inP(o.P,c[0],c[1]))?[]:[c];});s.pin=null;
-  for(const[p,str,k,of]of m.lab){let q=pj(p);if(k==='brand'){if(!seen.length)continue;q=seen.reduce((a,b)=>Math.hypot(b[0]-q[0],b[1]-q[1])<Math.hypot(a[0]-q[0],a[1]-q[1])?b:a);s.pin=q;}const w=x.measureText(str).width/2+6,sc=W/350,lx=Math.max(w,Math.min(W-w,q[0]+(of?of[0]*sc:0)));let ly=Math.max(12,Math.min(Hh-12,q[1]+(of?of[1]*sc:0)));while(used.some(u=>Math.abs(u[0]-lx)<u[2]+w&&Math.abs(u[1]-ly)<18))ly+=ly<Hh-40?6:-60;used.push([lx,ly,w]);const col=k==='ang'?C.ang:k==='ink'?C.ink:C.brandTx;if(of){for(const[c,lw]of[[C.stage,4],[col,1.4]]){x.strokeStyle=c;x.lineWidth=lw;x.beginPath();x.moveTo(lx,ly);x.lineTo(q[0],q[1]);x.stroke();}x.fillStyle=col;x.beginPath();x.arc(q[0],q[1],3,0,7);x.fill();x.strokeStyle=C.stage;x.lineWidth=5;}x.strokeText(str,lx,ly);x.fillStyle=col;x.fillText(str,lx,ly);}
+  for(const[p,str,k,of]of m.lab){let q=pj(p);if(k==='brand'&&m.hold){if(!seen.length)continue;q=seen.reduce((a,b)=>Math.hypot(b[0]-q[0],b[1]-q[1])<Math.hypot(a[0]-q[0],a[1]-q[1])?b:a);s.pin=q;}const w=x.measureText(str).width/2+6,sc=W/350,lx=Math.max(w,Math.min(W-w,q[0]+(of?of[0]*sc:0)));let ly=Math.max(12,Math.min(Hh-12,q[1]+(of?of[1]*sc:0)));while(used.some(u=>Math.abs(u[0]-lx)<u[2]+w&&Math.abs(u[1]-ly)<18))ly+=ly<Hh-40?6:-60;used.push([lx,ly,w]);const col=k==='ang'?C.ang:k==='ink'?C.ink:C.brandTx;if(of){for(const[c,lw]of[[C.stage,4],[col,1.4]]){x.strokeStyle=c;x.lineWidth=lw;x.beginPath();x.moveTo(lx,ly);x.lineTo(q[0],q[1]);x.stroke();}x.fillStyle=col;x.beginPath();x.arc(q[0],q[1],3,0,7);x.fill();x.strokeStyle=C.stage;x.lineWidth=5;}x.strokeText(str,lx,ly);x.fillStyle=col;x.fillText(str,lx,ly);}
 }
 
 // el に図を置く。id=場面、o=選択、fixed=選択の切り替えを出さない
@@ -108,12 +158,12 @@ export function mountFig(el,id,{o=0,fixed=false}={}){
   const s=SC[id],t=s.st={a:s.max[o],o,v:0,yaw:s.views[0][1],pit:s.views[0][2]};
   const render=()=>{el.innerHTML=`${s.opts&&!fixed?`<div class="seg wf-o">${s.opts.map((l,i)=>`<button data-o="${i}" class="${t.o===i?'on':''}">${l}</button>`).join('')}</div>`:''}
     <canvas class="wf" role="img" aria-label="${s.title}の測り方の図"></canvas>
-    <label class="wf-mv"><span>動かす</span><input type="range" min="${s.min}" max="${s.max[t.o]}" value="${t.a}"><span class="num wf-dg">${t.a}°</span></label>
-    <div class="seg wf-v">${s.views.map((v,i)=>`<button data-v="${i}" class="${t.v===i?'on':''}">${v[0]}</button>`).join('')}</div>`;
+    ${s.still?'':`<label class="wf-mv"><span>動かす</span><input type="range" min="${s.min}" max="${s.max[t.o]}" value="${t.a}"><span class="num wf-dg">${t.a}°</span></label>`}
+    <div class="seg wf-v">${s.views.map((v,i)=>`<button data-v="${i}" class="${t.v===i?'on':''}">${v[0]}</button>`).join('')}</div>${s.say?`<p class="wf-say" aria-live="polite">${s.say[t.o]}</p>`:''}`;
     const cv=s.cv=el.querySelector('canvas');
     el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{t.o=+b.dataset.o;t.a=s.max[t.o];render();});
     el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{t.v=+b.dataset.v;[,t.yaw,t.pit]=s.views[t.v];el.querySelectorAll('[data-v]').forEach(e=>e.classList.toggle('on',e===b));draw(id);});
-    el.querySelector('input').oninput=e=>{t.a=+e.target.value;el.querySelector('.wf-dg').textContent=t.a+'°';draw(id);};
+    if(!s.still)el.querySelector('input').oninput=e=>{t.a=+e.target.value;el.querySelector('.wf-dg').textContent=t.a+'°';draw(id);};
     let g=null;cv.onpointerdown=e=>{g=[e.clientX,e.clientY,t.yaw,t.pit];try{cv.setPointerCapture(e.pointerId);}catch{}};
     cv.onpointermove=e=>{if(!g)return;t.yaw=g[2]+(e.clientX-g[0])*.6;t.pit=Math.max(-5,Math.min(89,g[3]+(e.clientY-g[1])*.4));draw(id);};
     cv.onpointerup=cv.onpointercancel=()=>{g=null;};draw(id);};

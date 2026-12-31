@@ -49,6 +49,15 @@ export async function addDemo(days = 140) {
     }
     if (dow === 2 && i % 14 === 2) out.perf.push({ id: `demo-p${i}c`, date: d, kind: 'velo', mode: 'pulldown', avg: +(133 + 0.05 * i + 0.8 * N()).toFixed(1), max: +(136 + 0.05 * i + N()).toFixed(1), count: 8, demo: true, ts: i });
     if (dow === 0 && i % 14 === 0) out.perf.push({ id: `demo-p${i}j`, date: d, kind: 'cmj', cm: +(52 + 0.02 * i + 1.2 * N()).toFixed(1), demo: true, ts: i });
+    // 重要管理項目の見本（乱数の並びを変えないよう、sin で作る）
+    const w = (n, a) => a * Math.sin(i * 1.7 + n);
+    if (dow === 0 && i % 14 === 0) {
+      Object.assign(out.rom[out.rom.length - 1].v, { thor: { T: Math.round(46 + w(1, 1.5)), N: Math.round(44 + w(2, 1.5)) }, chest: { T: +(5.8 + w(3, 0.2)).toFixed(1) }, scap90: { T: Math.round(24 + w(4, 1.5)), N: Math.round(25 + w(5, 1.5)) } });
+      const p1 = v => +v.toFixed(1), er = 11 + 0.004 * i, mb = 7.2 + 0.006 * i, bj = Math.round(228 + 0.08 * i + w(6, 2));
+      out.perf.push({ id: `demo-p${i}e`, date: d, kind: 'er', T1: p1(er - 0.3), T2: p1(er + 0.2), T3: p1(er + 0.1), N1: p1(er - 0.8), N2: p1(er - 0.5), N3: p1(er - 0.6), T: p1(er), N: p1(er - 0.6), demo: true, ts: i },
+        { id: `demo-p${i}m`, date: d, kind: 'mb', kg: 5, T1: p1(mb - 0.1), T2: p1(mb + 0.1), N1: p1(mb - 0.5), N2: p1(mb - 0.3), T: p1(mb), N: p1(mb - 0.4), demo: true, ts: i },
+        { id: `demo-p${i}b`, date: d, kind: 'bj', a1: bj - 4, a2: bj, cm: bj, demo: true, ts: i });
+    }
     if (i % 28 === 5) out.perf.push({ id: `demo-p${i}g`, date: d, kind: 'grip', T: +(56 + 0.01 * i + N()).toFixed(1), N: +(52 + N()).toFixed(1), demo: true, ts: i });
   }
   // 自分の記録がある日（days は日付が主キー、body は「日付|朝/練習後」）は上書きしない

@@ -1,7 +1,7 @@
 // 変数辞書：記録 → 「負荷 L・反応 R・成果 O」の日ごとの変数。DOM に触れない（Node でテストする）。
 // 負荷系は「その日に何か記録がある、または休養日」なら 0 を基準にし、記録の無い日は null（未入力）にする。
 import { isNum, e1rm, ffm, ffmi, srpe, ewma, acwrEwma, mean, dateRange, aggregate, sum } from './calc.js';
-import { PARTS, ITEMS, TIMINGS, PART_LABEL, ITEM_LABEL, TIMING_LABEL, ROM_ITEMS, SIDE_LABEL, VELO_MODES, VELO_LABEL } from './seed.js';
+import { PARTS, ITEMS, TIMINGS, PART_LABEL, ITEM_LABEL, TIMING_LABEL, ROM_ITEMS, SIDE_LABEL, SIDE_KEYS, VELO_MODES, VELO_LABEL } from './seed.js';
 
 // ---------------------------------------------------------------- 1件の記録の集計
 export function entryStats(e, menu, bodyWeight = null) {
@@ -152,10 +152,10 @@ export function buildVars(data, opt = {}) {
   for (const [meth, ml] of [['p', '他動'], ['s', 'セルフ'], ['pp', '他動・写真'], ['sp', 'セルフ・写真'], ['po', '他動・以前の測り方']]) {
     const recs = rom.filter(r => (r.method === 'self' ? 's' : 'p') === meth[0]), photo = meth[1] === 'p', old = meth[1] === 'o';
     const use = (r, k, s) => isNum(r.v?.[k]?.[s]) && (r.src?.[k]?.[s] === 'photo') === photo && (romGen(r, k, s) === 1) === old;
-    for (const it of ROM_ITEMS) for (const [si, sl] of [[0, 'T'], [1, 'N']]) {
-      const side = it.sides === 'LP' ? (si ? 'P' : 'L') : sl, m = new Map();
+    for (const it of ROM_ITEMS) for (const [si, side] of SIDE_KEYS[it.sides].entries()) {
+      const m = new Map();
       for (const r of recs) if (use(r, it.key, side)) m.set(r.date, r.v[it.key][side]);
-      V(`R:rom:${meth}:${it.key}:${side}`, `${it.label.replace(/（.*）/, '')} ${SIDE_LABEL[it.sides][si]}（${ml}）`, 'R', '°', 'mean', `可動域（${ml}）`, m);
+      V(`R:rom:${meth}:${it.key}:${side}`, `${it.label.replace(/（.*）/, '')}${it.sides === 'C' ? '' : ` ${SIDE_LABEL[it.sides][si]}`}（${ml}）`, 'R', it.unit || '°', 'mean', `可動域（${ml}）`, m);
     }
     for (const [k, l] of [['trmT', 'TRM 投球側'], ['trmN', 'TRM 反対側'], ['trmDiff', 'TRM 左右差'], ['gird', 'GIRD'], ['erg', 'ER 増加量']]) {
       const m = new Map(); for (const r of recs) { const v = {}; for (const kk of ['shER', 'shIR']) for (const s of ['T', 'N']) if (use(r, kk, s)) (v[kk] = v[kk] || {})[s] = r.v[kk][s]; const x = romDerived(v)[k]; if (isNum(x)) m.set(r.date, x); }
@@ -182,6 +182,10 @@ export function buildVars(data, opt = {}) {
   const T = (kind, f, key, label, unit, agg = 'max') => { const m = new Map(); for (const p of perf) if (p.kind === kind && isNum(p[f])) m.set(p.date, agg === 'max' ? Math.max(m.get(p.date) ?? -Infinity, p[f]) : agg === 'sum' ? (m.get(p.date) || 0) + p[f] : p[f]); V(key, label, 'O', unit, agg, 'テスト', m); };
   T('cmj', 'cm', 'O:cmj', '垂直跳び', 'cm'); T('cmj', 'w', 'O:cmjW', '垂直跳び パワー', 'W'); T('cmj', 'wkg', 'O:cmjWkg', '垂直跳び パワー/体重', 'W/kg');
   T('grip', 'T', 'O:gripT', '握力 投球側', 'kg'); T('grip', 'N', 'O:gripN', '握力 反対側', 'kg');
+  T('er', 'T', 'O:erT', '肩の外旋筋力 投球側', 'kg', 'mean'); T('er', 'N', 'O:erN', '肩の外旋筋力 反対側', 'kg', 'mean'); T('bj', 'cm', 'O:bj', '立ち幅跳び', 'cm');
+  for (const kg of [...new Set(perf.filter(p => p.kind === 'mb').map(p => p.kg ?? 5))].sort((a, b) => a - b)) for (const [f, l] of [['T', '投球方向'], ['N', '反対方向']]) { // 球の重さごとに分ける
+    const m = new Map(); for (const p of perf) if (p.kind === 'mb' && (p.kg ?? 5) === kg && isNum(p[f])) m.set(p.date, p[f]);
+    V(`O:mb:${kg}:${f}`, `回旋投げ ${l}（${kg}kg）`, 'O', 'm', 'mean', 'テスト', m); }
   T('game', 'ip', 'O:ip', '試合 投球回', '回', 'sum');
   for (const md of metrics) { const m = new Map(), a = md.agg || 'mean', day = new Map(); for (const p of perf) if (p.kind === 'metric' && p.metricId === md.id && isNum(p.value)) { if (!day.has(p.date)) day.set(p.date, []); day.get(p.date).push(p.value); }
     for (const [d, xs] of day) m.set(d, a === 'sum' ? sum(xs) : a === 'max' ? Math.max(...xs) : a === 'min' ? Math.min(...xs) : a === 'last' ? xs[xs.length - 1] : mean(xs)); // 同じ日の複数件も集約方法どおりにまとめる

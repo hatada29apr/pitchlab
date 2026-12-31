@@ -3,8 +3,8 @@ import { S, put, del, uid, profile } from '../db.js';
 import { isNum, mean, mdc } from '../calc.js';
 import { esc, nav, num, toast, confirmSheet, sheet, fmtSigned, jpDate, icon } from '../ui.js';
 import { romDerived, romGen } from '../vars.js';
-import { ROM_ITEMS, ROM_BY_KEY, SIDE_LABEL, ROM_COMMON } from '../seed.js';
-import { guideOf, inRange } from '../romguide.js';
+import { ROM_ITEMS, ROM_BY_KEY, SIDE_LABEL, SIDE_KEYS, ROM_GROUPS, ROM_COMMON } from '../seed.js';
+import { guideOf, inRange, TEST_GUIDE } from '../romguide.js';
 import { mountFig } from '../romfig.js';
 import { measurePhoto } from './romphoto.js';
 
@@ -35,11 +35,11 @@ export function view(root, params) {
         <div class="fld"><span class="cap">ストレッチ</span><div class="seg mini" id="r-st">${[['pre', '前'], ['post', '後']].map(([k, l]) => `<button data-s="${k}" class="${rec.stretch === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <label class="fld"><span class="cap">痛み 0-10</span><input class="inp num" id="r-pain" inputmode="numeric" value="${rec.pain ?? ''}"></label>
       </div>
-      <div class="card"><div class="hd"><b>測定値（度）</b><button class="em" id="r-how">${icon('info', 'sm')} 測定のしかた</button></div>
-        <p class="note">数値を直接入れるか、「写真」で測ります。項目名を押すと測り方の図が出ます。</p>
+      <div class="card"><div class="hd"><b>測定値</b><button class="em" id="r-how">${icon('info', 'sm')} 測定のしかた</button></div>
+        <p class="note">数値を直接入れるか、「写真」で測ります。項目名を押すと測り方の図が出ます。★は<a href="#/key">重要管理項目</a>です。</p>
         <table class="rom" id="r-tab"><tr><th>項目</th><th>左右</th><th>値</th><th>基準比</th></tr>
-        ${items.map(it => SIDE_LABEL[it.sides].map((sl, si) => { const side = it.sides === 'LP' ? (si ? 'P' : 'L') : (si ? 'N' : 'T'), v = rec.v[it.key]?.[side], ph = isPhoto(rec, it.key, side), c = compare(rec.method, it.key, side, v, rec.date, rec.id, ph, romGen(rec, it.key, side)), g = guideOf(it.key, rec.method);
-          return `<tr><td>${si ? '' : `<button class="rom-g" data-g="${it.key}">${esc(it.label)}<span>測り方</span></button>`}</td><td class="muted small">${sl}</td><td><input class="in num" data-k="${it.key}" data-s="${side}" inputmode="decimal" value="${v ?? ''}" aria-label="${esc(it.label)} ${sl}">${g.photo ? `<button class="rom-p ${ph ? 'on' : ''}" data-p="${it.key}" data-side="${side}" aria-label="${esc(it.label)} ${sl} を写真で測る">写真</button>` : '<span class="rom-p none"></span>'}</td><td class="num small">${isNum(c.diff) ? fmtSigned(c.diff) : '—'}${c.over ? '<span class="flag">MDC超</span>' : ''}</td></tr>`; }).join('')).join('')}
+        ${ROM_GROUPS.map(([gk, gl]) => { const its = items.filter(it => (it.g || 'sh') === gk); return its.length ? `<tr class="g"><td colspan="4">${gl}</td></tr>` + its.map(it => SIDE_LABEL[it.sides].map((sl, si) => { const side = SIDE_KEYS[it.sides][si], v = rec.v[it.key]?.[side], ph = isPhoto(rec, it.key, side), c = compare(rec.method, it.key, side, v, rec.date, rec.id, ph, romGen(rec, it.key, side)), g = guideOf(it.key, rec.method);
+          return `<tr><td>${si ? '' : `<button class="rom-g" data-g="${it.key}">${esc(it.label)}${it.star ? '<i class="kstar">★ 重要</i>' : ''}<span>測り方</span></button>`}</td><td class="muted small">${it.unit || sl}</td><td><input class="in num" data-k="${it.key}" data-s="${side}" inputmode="decimal" value="${v ?? ''}" aria-label="${esc(it.label)} ${sl}">${g.photo ? `<button class="rom-p ${ph ? 'on' : ''}" data-p="${it.key}" data-side="${side}" aria-label="${esc(it.label)} ${sl} を写真で測る">写真</button>` : '<span class="rom-p none"></span>'}</td><td class="num small">${isNum(c.diff) ? fmtSigned(c.diff) : '—'}${c.over ? '<span class="flag">MDC超</span>' : ''}</td></tr>`; }).join('')).join('') : ''; }).join('')}
         </table></div>
       <div class="kpis"><div><div class="cap">TRM</div><div class="v disp num">${dv.trmT ?? '—'}<small>/${dv.trmN ?? '—'}</small></div><div class="d n">左右差 ${dv.trmDiff ?? '—'}</div></div>
         <div><div class="cap">GIRD</div><div class="v disp num">${dv.gird ?? '—'}<small>°</small></div><div class="d n">反対IR − 投球IR</div></div>
@@ -99,12 +99,12 @@ export function view(root, params) {
       const filled = o => Object.values(o.v).some(x => Object.keys(x).length), others = Object.values(stash);
       if (!Object.keys(rec.v).length && !others.some(filled)) { toast('値が入っていません'); return; }
       const bad = Object.entries(rec.v).flatMap(([k, o]) => Object.entries(o).filter(([, v]) => !inRange(k, v)).map(([s]) => [k, s]))[0];
-      if (bad) { toast(`${ROM_BY_KEY[bad[0]].label}の角度を確かめてください`); root.querySelector(`[data-k="${bad[0]}"][data-s="${bad[1]}"]`)?.focus(); return; }
+      if (bad) { toast(`${ROM_BY_KEY[bad[0]].label}の値を確かめてください`); root.querySelector(`[data-k="${bad[0]}"][data-s="${bad[1]}"]`)?.focus(); return; }
       rec.ts = rec.ts || Date.now(); delete rec.demo;
       for (const [method, o] of Object.entries(stash)) { // 切り替える前に入れた、もう一方の測定法の値
         const v = Object.fromEntries(Object.entries(o.v).filter(([, x]) => Object.keys(x).length));
         if (!Object.keys(v).length) { if (S.rom.some(r => r.id === o.id)) await del('rom', o.id); continue; } // 全部空にした記録は残さない
-        if (Object.entries(v).some(([k, x]) => Object.values(x).some(y => !inRange(k, y)))) { toast(`${method === 'self' ? 'セルフ' : '他動'}の角度を確かめてください`); return; }
+        if (Object.entries(v).some(([k, x]) => Object.values(x).some(y => !inRange(k, y)))) { toast(`${method === 'self' ? 'セルフ' : '他動'}の値を確かめてください`); return; }
         const r = { ...rec, ...o, method, v }; if (!o.re) delete r.re; await put('rom', r);
       }
       if (Object.keys(rec.v).length) await put('rom', rec); else if (S.rom.some(r => r.id === rec.id)) await del('rom', rec.id);
@@ -116,11 +116,13 @@ export function view(root, params) {
 }
 
 // 測り方の図と手順
-export function openGuide(key, method = 'passive') {
-  const g = guideOf(key, method), it = ROM_BY_KEY[key], li = a => a.map(t => `<li>${esc(t)}</li>`).join('');
-  return sheet(`<h3 class="sh-t">${esc(it.label)}の測り方</h3><p class="sh-b">${esc(g.who)}</p><div id="g-fig"></div>
+export const openGuide = (key, method = 'passive') => showGuide(guideOf(key, method), ROM_BY_KEY[key].label);
+export const openTestGuide = kind => showGuide(TEST_GUIDE[kind], TEST_GUIDE[kind].label);
+function showGuide(g, label) {
+  const li = a => a.map(t => `<li>${esc(t)}</li>`).join('');
+  return sheet(`<h3 class="sh-t">${esc(label)}の測り方</h3><p class="sh-b">${esc(g.who)}</p><div id="g-fig"></div>
     <p class="note">図を左右になぞると向きが変わります。右の腕・脚の例です。角度は説明用で、正常値や目標値ではありません。</p>
     <ol class="g-l">${li(g.steps)}</ol><div class="g-ng"><b>気をつけること</b><ul class="g-l">${li(g.ng)}<li>痛みが出たら中止する</li></ul></div>
     ${g.err ? `<p class="note">${esc(g.err)}</p>` : ''}<p class="note">出典：${g.src.map(esc).join('、')}</p><button class="btn2 wide" data-close>閉じる</button>`,
-    { cls: 'tall', onMount: el => mountFig(el.querySelector('#g-fig'), g.fig, { o: g.o, fixed: g.fig !== 'elb' && g.fig !== 'thor' }) });
+    { cls: 'tall', onMount: el => mountFig(el.querySelector('#g-fig'), g.fig, { o: g.o || 0, fixed: !['elb', 'thor', 'chest', 'er', 'mb', 'bj'].includes(g.fig) }) });
 }

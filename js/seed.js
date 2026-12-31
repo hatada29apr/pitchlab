@@ -25,19 +25,27 @@ export const SLOTS = 7;
 
 // 可動域の項目。sides: TN=投球側/反対側、LP=踏込脚/軸脚。self=セルフ測定でも使う、only=その測定法だけ。測り方は romguide.js
 export const ROM_ITEMS = [
-  { key: 'shER', label: '肩 外旋（外転90°）', sides: 'TN', self: true },
-  { key: 'shIR', label: '肩 内旋（外転90°）', sides: 'TN', self: true },
+  { key: 'shER', label: '肩 外旋（外転90°）', sides: 'TN', self: true, star: 1 },
+  { key: 'shIR', label: '肩 内旋（外転90°）', sides: 'TN', self: true, star: 1 },
   { key: 'hAdd', label: '肩 水平内転', sides: 'TN' },
   { key: 'flex', label: '肩 屈曲', sides: 'TN' },
   { key: 'elbExt', label: '肘 伸展（不足は＋）', sides: 'TN' },
-  { key: 'hipIR', label: '股 内旋', sides: 'LP' },
-  { key: 'hipER', label: '股 外旋', sides: 'LP' },
-  { key: 'hipIRs', label: '股 内旋（座って）', sides: 'LP', self: true, only: 'self' },
-  { key: 'thor', label: '胸椎 回旋', sides: 'TN' },
-  { key: 'ankle', label: '足 背屈（荷重位）', sides: 'LP' },
+  { key: 'hipIR', label: '股 内旋', sides: 'LP', g: 'hip', star: 1 },
+  { key: 'hipER', label: '股 外旋', sides: 'LP', g: 'hip' },
+  { key: 'hipIRs', label: '股 内旋（座って）', sides: 'LP', self: true, only: 'self', g: 'hip' },
+  { key: 'thor', label: '胸椎 回旋', sides: 'TN', g: 'chest', star: 1 },
+  { key: 'chest', label: '胸郭の広がり', sides: 'C', unit: 'cm', g: 'chest', star: 1 },
+  { key: 'scap0', label: '肩甲骨 上方回旋 腕を下げる', sides: 'TN', g: 'scap' },
+  { key: 'scap60', label: '肩甲骨 上方回旋 60°', sides: 'TN', g: 'scap' },
+  { key: 'scap90', label: '肩甲骨 上方回旋 90°', sides: 'TN', g: 'scap', star: 1 },
+  { key: 'scap120', label: '肩甲骨 上方回旋 120°', sides: 'TN', g: 'scap' },
+  { key: 'ankle', label: '足 背屈（荷重位）', sides: 'LP', g: 'hip' },
 ];
 export const ROM_BY_KEY = Object.fromEntries(ROM_ITEMS.map(r => [r.key, r]));
-export const SIDE_LABEL = { TN: ['投球側', '反対側'], LP: ['踏込脚', '軸脚'] };
+export const SIDE_LABEL = { TN: ['投球側', '反対側'], LP: ['踏込脚', '軸脚'], C: ['—'] };
+export const SIDE_KEYS = { TN: ['T', 'N'], LP: ['L', 'P'], C: ['T'] }; // C=左右の無い項目
+// 画面での並び（g の無い項目は肩・肘）。star=重要管理項目
+export const ROM_GROUPS = [['sh', '肩・肘'], ['scap', '肩甲骨'], ['chest', '胸郭'], ['hip', '股関節・足']];
 export const ROM_COMMON = '毎回、同じ機器・同じ時間帯・同じ準備運動の条件で、左右を2〜3回測って平均を入れる。他動（補助あり）とセルフ、写真とそれ以外は別の系列として扱い、混ぜない。痛みが出たら中止する。';
 
 // 球速の測定種別

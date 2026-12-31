@@ -9,7 +9,7 @@ export function measurePhoto({ title, guide }) {
   const ph = guide.photo;
   return sheet(`<h3 class="sh-t">写真で測る</h3><p class="sh-b">${esc(title)}</p>
     <p class="note"><b>撮り方</b>：${esc(ph.cam)}</p>
-    ${ph.pts.some(([k]) => k === 'b2') && ph.kind !== 'supHip' ? '<p class="note"><b>基準の線</b>：写真の中で真横に伸びる水平な線を使います。奥へ向かう線（床の目地など）を使うと、角度が大きくずれます。</p>' : ''}
+    ${ph.pts.some(([k]) => k === 'b2') && !['supHip', 'thor'].includes(ph.kind) ? '<p class="note"><b>基準の線</b>：写真の中で真横に伸びる水平な線を使います。奥へ向かう線（床の目地など）を使うと、角度が大きくずれます。</p>' : ''}
     <p class="note">写真はこの端末の中だけで使い、保存しません。斜めから撮ると角度がずれます。</p>
     <label class="btn ph-pick">写真を撮る・選ぶ<input type="file" accept="image/*" id="ph-file"></label>
     <div id="ph-work" hidden>

@@ -10,6 +10,7 @@ import { getVars } from '../state.js';
 import { renderCompact } from './lab.js';
 import { VELO_LABEL } from '../seed.js';
 import { homeCompCard } from './comp.js';
+import { homeKeyCard } from './keys.js';
 
 // 直近の球速セッション（マウンド優先）と、その 4 週前に最も近いセッション
 export function latestVelo(mode) {
@@ -27,6 +28,7 @@ const zWord = z => { const a = Math.abs(z), d = z > 0 ? '高め' : '低め'; ret
 // ---- ホームのカード：[id, 名前, 説明, 最初から出すか]
 export const HOME_CARDS = [
   ['kpis', '数値（球速・7日の sRPE・zスコア）', '3つの数字をひと目で', true],
+  ['key', '重要管理項目', '柔らかさと筋力のバランス', true],
   ['today', '今日の記録', '練習・体の状態・メニュー・睡眠が付けてあるか', false],
   ['body', '今日の体の状態', '部位ごとの疲労・張り・痛み', true],
   ['comp', '体組成グラフ', '体重・体脂肪率・除脂肪量・FFMI から1つ', true],
@@ -123,6 +125,7 @@ export function view(root) {
     body: () => `    <div class="card"><div class="hd"><b>体の状態</b><a class="em" href="${easy ? dayHref(t) : `#/body/${t}/${body?.timing || 'post'}`}">${body ? (body.timing === 'am' ? '朝' : '練習後') + ' ・ 編集' : '入力する'}</a></div>
       ${body ? bodyTable(body.parts, { two: true }) : '<p class="empty">今日はまだ入力がありません</p>'}
       </div>`,
+    key: () => homeKeyCard(),
     comp: () => homeCompCard(),
     srpe: () => `    <div class="card"><div class="hd"><b>${gl('sRPE')} 28日</b><em>${easy ? '時間×RPE（AU）' : 'sRPE'}</em></div>
       ${sv ? timeChart({ h: 110, labels: d28.map(shortDate), bars: L, lines: [{ d: d28.map(d => (idx.has(d) && e7[idx.get(d)].warm ? e7[idx.get(d)].v : null)), c: 'var(--brand)' }, { d: d28.map(d => (idx.has(d) && e28[idx.get(d)].warm ? e28[idx.get(d)].v : null)), c: 'var(--ink2)', dash: 1 }], unit: 'AU', dec: 0 }) + `<div class="legend"><span><i class="sq" style="--cc:var(--c1)"></i>日</span><span><i style="--cc:var(--brand)"></i>${gl('急性負荷', '急性負荷（7日平均）')}</span><span><i style="--cc:var(--ink2)"></i>${gl('慢性負荷', '慢性負荷（28日平均）')}（点線）</span></div>` : '<p class="empty">練習時間と RPE を入れると、ここに sRPE が出ます</p>'}

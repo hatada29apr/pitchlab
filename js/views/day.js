@@ -47,12 +47,12 @@ export function view(root, params) {
     </div>
 
     <div class="card"><div class="hd"><b>可動域</b><a class="em" href="#/rom/new/${ds}" id="d-rom">＋ 測定</a></div>
-      ${roms.map(r => { const dv = romDerived(r.v, r.src); return `<a class="row link" href="#/rom/${r.id}"><span>${r.method === 'self' ? 'セルフ' : '他動・補助あり'}</span><span class="num muted">TRM ${dv.trmT ?? '—'} / ${dv.trmN ?? '—'} ・ GIRD ${dv.gird ?? '—'}</span></a>`; }).join('') || '<p class="empty">記録なし</p>'}
+      ${roms.map(r => { const dv = romDerived(r.v, r.src); return `<a class="row link" href="#/rom/${r.id}"><span>${r.method === 'self' ? 'セルフ' : '他動・補助あり'}（${Object.keys(r.v || {}).length}項目）</span><span class="num muted">TRM ${dv.trmT ?? '—'} / ${dv.trmN ?? '—'} ・ GIRD ${dv.gird ?? '—'}</span></a>`; }).join('') || '<p class="empty">記録なし</p>'}
     </div>
 
     <div class="card"><div class="hd"><b>成果</b></div>
       ${perfs.map(p => `<a class="row link" href="#/perf/${p.id}"><span>${esc(perfLabel(p))}</span><span class="num muted">${esc(perfText(p))}</span></a>`).join('')}
-      <div class="chipsel">${[['velo', '球速'], ['cmj', '垂直跳び'], ['grip', '握力'], ['game', '試合'], ['metric', '自分の項目']].map(([k, l]) => `<a class="vchip" href="#/perf/new/${ds}/${k}" data-perf="${k}">＋ ${l}</a>`).join('')}</div>
+      <div class="chipsel">${[['velo', '球速'], ['cmj', '垂直跳び'], ['grip', '握力'], ['bj', '立ち幅跳び'], ['mb', '回旋投げ'], ['er', '肩の外旋筋力'], ['game', '試合'], ['metric', '自分の項目']].map(([k, l]) => `<a class="vchip" href="#/perf/new/${ds}/${k}" data-perf="${k}">＋ ${l}</a>`).join('')}</div>
     </div>
   </div>`;
 
@@ -83,11 +83,14 @@ export function view(root, params) {
   bindSetChips(root, () => window.dispatchEvent(new Event('pl:rerender')));
 }
 
-export const perfLabel = p => ({ velo: `球速（${VELO_LABEL[p.mode] || ''}）`, cmj: '垂直跳び', grip: '握力', game: '試合', metric: S.metrics.find(m => m.id === p.metricId)?.name || '自分の項目' }[p.kind] || p.kind);
+export const perfLabel = p => ({ velo: `球速（${VELO_LABEL[p.mode] || ''}）`, cmj: '垂直跳び', grip: '握力', bj: '立ち幅跳び', mb: '回旋投げ', er: '肩の外旋筋力', game: '試合', metric: S.metrics.find(m => m.id === p.metricId)?.name || '自分の項目' }[p.kind] || p.kind);
 export function perfText(p) {
   if (p.kind === 'velo') return `平均 ${p.avg ?? '—'} ・ 最高 ${p.max ?? '—'}${isNum(p.count) ? ` ・ ${p.count}球` : ''}`;
   if (p.kind === 'cmj') return `${p.cm ?? '—'} cm${isNum(p.w) ? ` ・ ${p.w} W` : ''}`;
   if (p.kind === 'grip') return `投球側 ${p.T ?? '—'} ・ 反対側 ${p.N ?? '—'} kg`;
+  if (p.kind === 'bj') return `${p.cm ?? '—'} cm`;
+  if (p.kind === 'mb') return `${p.kg ?? '—'}kg ・ 投球方向 ${p.T ?? '—'} ・ 反対 ${p.N ?? '—'} m`;
+  if (p.kind === 'er') return `投球側 ${p.T ?? '—'} ・ 反対側 ${p.N ?? '—'} kg`;
   if (p.kind === 'game') return `${p.ip ?? '—'} 回${p.note ? ' ・ ' + p.note : ''}`;
   if (p.kind === 'metric') return `${p.value ?? '—'} ${S.metrics.find(m => m.id === p.metricId)?.unit || ''}`;
   return '';
